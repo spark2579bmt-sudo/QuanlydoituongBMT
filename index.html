@@ -3,1246 +3,1933 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Phần Mềm Quản Lý Đối Tượng Tổ Dân Phố 6 - 7 Thành Công</title>
-    
-    <!-- Thư viện Xuất Excel & Quét QR Code -->
+    <title>Phần Mềm Quản Lý Đối Tượng</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- SheetJS (XLSX) CDN -->
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
-
+    <!-- Html5-qrcode CDN cho tính năng quét QR -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
-        :root {
-            --police-green: #064e3b;
-            --police-green-light: #0f766e;
-            --police-gold: #d97706;
-            --bg-color: #f0f4f1;
-            --text-color: #1f2937;
-        }
-        
-        /* Bổ sung box-sizing và tự động xuống dòng toàn cục */
-        * {
-            box-sizing: border-box;
-            word-wrap: break-word;
-            overflow-wrap: break-word;
-        }
-
-        body {
-            font-family: 'Segoe UI', Arial, sans-serif;
-            margin: 0; padding: 10px;
-            background-color: var(--bg-color);
-            color: var(--text-color);
-        }
-
-        /* MÀN HÌNH ĐĂNG NHẬP */
-        #auth_screen {
-            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background-color: #0b1a13;
-            background-image: radial-gradient(circle, rgba(6,78,59,0.4) 0%, rgba(11,26,19,1) 100%);
-            z-index: 9999; display: flex; align-items: center; justify-content: center;
-            padding: 15px; box-sizing: border-box;
-        }
-        .auth-card {
-            background: rgba(255, 255, 255, 0.95);
-            padding: 30px 20px; border-radius: 8px;
-            width: 100%; max-width: 400px;
-            box-shadow: 0 15px 35px rgba(0,0,0,0.5);
-            border-top: 6px solid var(--police-gold); text-align: center;
-        }
-        .auth-logo-svg { width: 100px; height: 100px; margin: 0 auto 15px auto; display: block; }
-        .auth-card h3 { color: var(--police-green); margin: 0 0 5px 0; text-transform: uppercase; font-size: 16px; }
-        .auth-field { margin-bottom: 15px; text-align: left; }
-        .auth-field label { font-size: 11px; color: var(--police-green); font-weight: bold; text-transform: uppercase; display: block; margin-bottom: 6px; }
-        .auth-input { width: 100%; padding: 12px; border: 1px solid #babcbb; border-radius: 4px; font-size: 16px; text-align: center; font-weight: bold;}
-        .auth-btn { width: 100%; padding: 14px; background-color: var(--police-green); color: white; border: none; border-radius: 4px; font-size: 15px; font-weight: bold; text-transform: uppercase; cursor: pointer; }
-        .error-msg { color: #dc2626; font-size: 13px; font-weight: 600; margin-top: 12px; display: none; }
-        
-        /* CONTAINER CHÍNH */
-        .container {
-            max-width: 1100px; width: 100%; margin: 0 auto; background: #fff;
-            padding: 15px; border-radius: 6px;
-            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-            border-top: 8px solid var(--police-green);
-        }
-        
-        .header-top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;}
-        .header-left-unit { font-weight: 700; color: var(--police-green); font-size: 12px; text-transform: uppercase; }
-        .header-right-action { display: flex; gap: 6px; flex-wrap: wrap; }
-        
-        .header-title { 
-            text-align: center; 
-            margin-bottom: 20px; 
-            border-bottom: 2px solid var(--police-gold); 
-            padding-bottom: 15px; 
-        }
-        .header-title-flex {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            flex-wrap: wrap;
-        }
-        .star-icon-header {
-            width: 24px;
-            height: 24px;
-            fill: #f59e0b;
-            filter: drop-shadow(0px 2px 3px rgba(0,0,0,0.2));
-        }
-        .header-title h2 { color: var(--police-green); margin: 0; text-transform: uppercase; font-size: 16px; }
-        
-        .change-pw-trigger, .export-excel-btn, .clear-cache-btn, .qr-scan-trigger, .stats-btn, .add-new-btn {
-            padding: 6px 10px; background-color: transparent; color: var(--police-green);
-            border: 1px solid var(--police-green); border-radius: 4px; cursor: pointer; font-size: 11px; font-weight: bold;
-        }
-        .change-pw-trigger:hover, .export-excel-btn:hover, .stats-btn:hover { background-color: var(--police-green); color: white; }
-        .qr-scan-trigger { background-color: var(--police-gold); color: white; border-color: var(--police-gold); }
-        .qr-scan-trigger:hover { background-color: #b45309; }
-        .add-new-btn { background-color: #10b981; color: white; border-color: #10b981; }
-        .add-new-btn:hover { background-color: #059669; }
-        .stats-btn { background-color: #3b82f6; color: white; border-color: #3b82f6; }
-        .stats-btn:hover { background-color: #2563eb; }
-        .clear-cache-btn { color: #dc2626; border-color: #dc2626; }
-        .clear-cache-btn:hover { background-color: #dc2626; color: white; }
-
-        .form-group { margin-bottom: 15px; }
-        label { font-weight: bold; display: block; margin-bottom: 6px; color: var(--police-green); text-transform: uppercase; font-size: 12px; }
-        .upload-box { border: 2px dashed var(--police-green); padding: 25px 15px; text-align: center; border-radius: 6px; background: #f9fafb; cursor: pointer; }
-        
-        .search-container { margin-top: 10px; display: flex; gap: 8px; display: none; flex-wrap: wrap; }
-        .search-input { flex: 1; min-width: 200px; padding: 10px 12px; border: 1px solid #babcbb; border-radius: 4px; font-size: 14px; }
-        .search-btn { padding: 10px 20px; background-color: var(--police-green); color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; font-weight: bold; text-transform: uppercase; }
-        
-        /* DANH SÁCH KÈM ẢNH ĐẠI DIỆN */
-        .results-list { margin-top: 15px; list-style: none; padding: 0; }
-        .results-list li {
-            padding: 10px 12px; background: #ffffff; border: 1px solid #e5e7eb;
-            border-left: 4px solid var(--police-gold); margin-bottom: 8px; border-radius: 4px;
-            cursor: pointer; font-weight: 600; color: var(--police-green);
-            display: flex; align-items: center; gap: 10px; transition: background 0.2s;
-        }
-        .results-list li:hover { background: #f4f6f5; }
-        .list-item-avatar {
-            width: 35px; height: 45px; border-radius: 3px; object-fit: cover;
-            border: 1px solid #ccc; background: #e5e7eb; flex-shrink: 0;
-            display: flex; align-items: center; justify-content: center; font-size: 8px; color: #6b7280; text-align: center;
-        }
-        .list-item-info { flex: 1; display: flex; flex-direction: column; gap: 3px; font-size: 13px; word-break: break-word; }
-        
-        /* PHIẾU THÔNG TIN CHI TIẾT */
-        .detail-form { display: none; margin-top: 20px; padding: 15px; border: 1px solid #d1d5db; border-radius: 6px; background: #ffffff; position: relative; }
-        .form-container-flex { display: flex; gap: 20px; position: relative; z-index: 1; flex-direction: column; }
-        
-        .photo-section { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 8px; }
-        .photo-box { width: 140px; height: 180px; border: 2px dashed #babcbb; border-radius: 4px; display: flex; align-items: center; justify-content: center; overflow: hidden; background: #f9fafb; }
-        .photo-box img { width: 100%; height: 100%; object-fit: cover; }
-        .photo-placeholder { color: #9ca3af; font-size: 12px; text-align: center; }
-        .photo-btn { width: 100%; max-width: 200px; padding: 8px; font-size: 12px; font-weight: bold; border: none; border-radius: 4px; cursor: pointer; text-transform: uppercase; background-color: var(--police-green); color: white; }
-        .photo-btn.btn-danger { background-color: #dc2626; }
-
-        .form-grid { flex: 1; display: grid; grid-template-columns: 1fr; gap: 12px; width: 100%; }
-        .span-2 { grid-column: span 1; }
-        .full-width { grid-column: span 1; }
-        
-        .section-separator {
-            grid-column: span 1; font-size: 11px; font-weight: bold; color: var(--police-gold);
-            background: #fdf2e9; padding: 6px 10px; border-left: 4px solid var(--police-gold);
-            margin-top: 8px; text-transform: uppercase; word-break: break-word;
-        }
-
-        .form-field { display: flex; flex-direction: column; position: relative; width: 100%; }
-        .form-field label { font-size: 11px; color: #4b5563; margin-bottom: 4px; font-weight: 600; word-break: break-word; }
-        .form-field input, .form-field textarea { 
-            width: 100%; 
-            padding: 8px 10px; 
-            border: 1px solid #d1d5db; 
-            border-radius: 4px; 
-            background: rgba(249, 250, 251, 0.85); 
-            font-size: 14px; 
-            color: #111827; 
-            word-break: break-word; 
-            overflow-wrap: break-word;
-        }
-        .highlight-input input { background-color: rgba(254, 252, 242, 0.9); border-color: #fef08a; font-weight: 600; }
-        
-        .phone-input-container { display: flex; gap: 5px; width: 100%; }
-        .phone-input-container input { flex: 1; min-width: 0; }
-        .call-btn {
-            display: flex; align-items: center; justify-content: center;
-            padding: 8px 12px; background-color: #10b981; color: white;
-            border: none; border-radius: 4px; text-decoration: none;
-            font-size: 13px; font-weight: bold; cursor: pointer; transition: background 0.2s;
-            flex-shrink: 0;
-        }
-        .call-btn:hover { background-color: #059669; }
-        
-        /* POPUP MODALS */
-        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.6); z-index: 10000; display: none; align-items: center; justify-content: center; padding: 10px; box-sizing: border-box; }
-        .modal-box { background: white; padding: 20px 15px; border-radius: 6px; width: 100%; max-width: 420px; max-height: 90vh; overflow-y: auto; box-shadow: 0 10px 25px rgba(0,0,0,0.3); border-top: 5px solid var(--police-gold); }
-        .modal-box h4 { margin: 0 0 12px 0; color: var(--police-green); text-transform: uppercase; font-size: 14px; }
-        .modal-actions { display: flex; gap: 8px; margin-top: 15px; flex-wrap: wrap; }
-        .modal-btn { flex: 1; min-width: 100px; padding: 10px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; text-transform: uppercase; text-align: center; font-size: 12px; }
-        .btn-save { background-color: var(--police-green); color: white; }
-        .btn-cancel { background-color: #e5e7eb; color: #4b5563; }
-        
-        #qr_reader_view { width: 100%; background: #000; border-radius: 4px; overflow: hidden; min-height: 220px; }
-        .save-new-btn { background-color: var(--police-gold) !important; color: white !important; font-weight: bold; margin-top: 15px; width: 100% !important; max-width: none !important; }
-        
-        /* RESPONSIVE CHO MÁY TÍNH BẢNG & PC (Màn hình từ 768px trở lên) */
-        @media (min-width: 768px) {
-            body { padding: 20px; }
-            .container { padding: 30px; }
-            .header-left-unit { font-size: 13px; }
-            .header-title h2 { font-size: 20px; }
-            .star-icon-header { width: 32px; height: 32px; }
-            .form-container-flex { flex-direction: row; }
-            .photo-section { width: 180px; }
-            .form-grid { grid-template-columns: 1fr 1fr 1fr; }
-            .span-2 { grid-column: span 2; }
-            .full-width { grid-column: span 3; }
-            .section-separator { grid-column: span 3; font-size: 12px; }
-            .modal-box { padding: 25px 30px; }
-            .modal-box h4 { font-size: 16px; }
-        }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        .card-shadow { box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .stat-card { transition: all 0.2s ease; cursor: pointer; user-select: none; }
+        .stat-card:hover { transform: translateY(-2px); box-shadow: 0 4px 10px rgba(0,0,0,0.08); }
+        .stat-card.active-filter { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2); }
     </style>
 </head>
-<body>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col justify-between">
 
-<!-- MÀN HÌNH ĐĂNG NHẬP BẢO MẬT -->
-<div id="auth_screen">
-    <div class="auth-card">
-        <svg class="auth-logo-svg" viewBox="0 0 100 100">
-            <circle cx="50" cy="50" r="42" fill="#e11d48" stroke="#f59e0b" stroke-width="2"/>
-            <polygon points="50,15 59,38 84,38 64,53 72,76 50,62 28,76 36,53 16,38 41,38" fill="#f59e0b" stroke="#fff" stroke-width="0.5"/>
-        </svg>
-        <h3>Phần Mềm Quản Lý Đối Tượng</h3>
-        <p>Yêu cầu xác thực quyền truy cập</p>
-        <div class="auth-field">
-            <label>Nhập Mật Khẩu</label>
-            <input type="password" id="password_input" class="auth-input" placeholder="••••••••" autofocus />
-        </div>
-        <button class="auth-btn" id="login_btn">Đăng Nhập</button>
-        <div class="error-msg" id="error_msg">⚠️ Mật khẩu không chính xác!</div>
-    </div>
-</div>
-
-<!-- MODAL THỐNG KÊ THEO TDP & TỘI DANH -->
-<div class="modal-overlay" id="stats_modal">
-    <div class="modal-box" style="max-width: 650px; max-height: 85vh; overflow-y: auto;">
-        <h4>📊 Thống kê đối tượng theo TDP & Tội danh</h4>
-        <div id="stats_content" style="font-size: 13px; line-height: 1.6; color: #1f2937; margin-top: 15px;"></div>
-        <div class="modal-actions" style="margin-top: 20px;">
-            <button class="modal-btn btn-cancel" id="stats_close_btn">Đóng</button>
-        </div>
-    </div>
-</div>
-
-<!-- MODAL ĐỔI MẬT KHẨU -->
-<div class="modal-overlay" id="password_modal">
-    <div class="modal-box">
-        <h4>Thay đổi mật khẩu bảo mật</h4>
-        <p style="font-size: 11px; color: #6b7280; margin-top:-5px; margin-bottom:12px;">Mật khẩu phải từ 8 ký tự trở lên, bao gồm chữ, số và ký tự đặc biệt.</p>
-        <div class="form-field" style="margin-bottom:10px;"><label>Mật khẩu hiện tại</label><input type="password" id="pw_current" style="padding:8px;"></div>
-        <div class="form-field" style="margin-bottom:10px;"><label>Mật khẩu mới</label><input type="password" id="pw_new" style="padding:8px;"></div>
-        <div class="form-field" style="margin-bottom:10px;"><label>Xác nhận mật khẩu mới</label><input type="password" id="pw_confirm" style="padding:8px;"></div>
-        <div class="modal-actions">
-            <button class="modal-btn btn-cancel" id="modal_cancel_btn">Hủy</button>
-            <button class="modal-btn btn-save" id="modal_save_btn">Cập nhật</button>
-        </div>
-    </div>
-</div>
-
-<!-- MODAL CHỤP ẢNH CHÂN DUNG -->
-<div class="modal-overlay" id="camera_modal">
-    <div class="modal-box" style="max-width: 450px;">
-        <h4>Chụp ảnh chân dung</h4>
-        <video id="camera_video" style="width:100%; background:#000;" autoplay playsinline></video>
-        <div class="modal-actions">
-            <button class="modal-btn btn-cancel" id="camera_close_btn">Đóng</button>
-            <button class="modal-btn btn-save" id="camera_capture_btn">Chụp</button>
-        </div>
-    </div>
-</div>
-
-<!-- MODAL CHỤP TÀI LIỆU SCAN GCN -->
-<div class="modal-overlay" id="scan_camera_modal">
-    <div class="modal-box" style="max-width: 480px;">
-        <h4>Chụp tài liệu / Giấy chứng nhận</h4>
-        <video id="scan_camera_video" style="width:100%; height:320px; object-fit: cover; background:#000; border-radius:4px;" autoplay playsinline></video>
-        <div class="modal-actions">
-            <button class="modal-btn btn-cancel" id="scan_camera_close_btn">Đóng</button>
-            <button class="modal-btn btn-save" id="scan_camera_capture_btn">Chụp & Lưu tài liệu</button>
-        </div>
-    </div>
-</div>
-
-<!-- MODAL QUÉT QR DÀNH CHO CCCD -->
-<div class="modal-overlay" id="qr_modal">
-    <div class="modal-box" style="max-width: 450px;">
-        <h4>Quét QR Căn Cước Công Dân</h4>
-        <p style="font-size: 11px; color: #6b7280; margin-top:-10px; margin-bottom:10px; text-align:center;">Đưa mã QR trên thẻ CCCD vào khung hình hoặc chọn ảnh có sẵn</p>
-        <div id="qr_reader_view"></div>
-        
-        <div style="margin-top: 15px; text-align: center; border-top: 1px dashed #d1d5db; padding-top: 12px;">
-            <label style="font-size: 11px; color: var(--police-green); margin-bottom: 6px;">Hoặc tải lên ảnh chụp mã QR CCCD từ điện thoại</label>
-            <input type="file" id="qr_file_input" accept="image/*" style="font-size: 12px; width: 100%;">
-        </div>
-
-        <div class="modal-actions" style="margin-top:15px;">
-            <button class="modal-btn btn-cancel" id="qr_close_btn">Đóng</button>
-        </div>
-    </div>
-</div>
-
-<!-- MODAL XEM FILE SCAN GÂN -->
-<div class="modal-overlay" id="view_scan_modal">
-    <div class="modal-box" style="max-width: 90vw; width: 90vw; height: 85vh; display: flex; flex-direction: column;">
-        <h4 id="view_scan_modal_title" style="margin-bottom: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Xem File / Giấy chứng nhận</h4>
-        <div style="flex: 1; overflow: hidden; background: #000; border-radius: 4px; margin-bottom: 15px;">
-            <iframe id="view_scan_iframe" style="width: 100%; height: 100%; border: none; background: #fff;"></iframe>
-        </div>
-        <div class="modal-actions" style="margin-top: 0;">
-            <a id="download_scan_link" href="#" download="GCN_CHX.jpg" class="modal-btn btn-save" style="text-decoration: none; line-height: 20px;">Tải về máy</a>
-            <button class="modal-btn btn-cancel" id="view_scan_close_btn">Đóng</button>
-        </div>
-    </div>
-</div>
-
-<!-- GIAO DIỆN CHÍNH -->
-<div class="container">
-    <div class="header-title">
-        <div class="header-top-bar">
-            <div class="header-left-unit">⭐ Phần Mềm Quản Lý Đối Tượng</div>
-            <div class="header-right-action">
-                <button class="add-new-btn" id="open_manual_add_btn" style="display:none;">➕ Thêm</button>
-                <button class="stats-btn" id="open_stats_btn" style="display:none;">📊 Thống kê</button>
-                <button class="qr-scan-trigger" id="open_qr_modal_btn" style="display:none;">🔍 Quét QR</button>
-                <button class="clear-cache-btn" id="clear_cache_btn" style="display:none;">🗑️ Xóa</button>
-                <button class="export-excel-btn" id="export_excel_btn" style="display:none;">📤 Excel</button>
-                <button class="change-pw-trigger" id="open_pw_modal_btn">⚙️ Đổi MK</button>
-            </div>
-        </div>
-        
-        <div class="header-title-flex">
-            <svg class="star-icon-header" viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
-            <h2>Phần Mềm Quản Lý Đối Tượng Tổ Dân Phố 6 - 7 Thành Công</h2>
-            <svg class="star-icon-header" viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
-        </div>
-    </div>
-    
-    <div class="form-group" id="upload_section">
-        <label>Nạp tệp dữ liệu gốc (Excel)</label>
-        <div class="upload-box"><input type="file" id="excel_file" accept=".xlsx, .xls" /></div>
-    </div>
-
-    <div class="search-container" id="search_section">
-        <input type="text" id="search_input" class="search-input" placeholder="Tìm nhanh theo họ tên, tội danh, TDP, số CCCD..." />
-        <button class="search-btn" id="search_btn">Tra cứu</button>
-    </div>
-
-    <ul class="results-list" id="results_list"></ul>
-
-    <!-- PHIẾU CHI TIẾT ĐỐI TƯỢNG -->
-    <div class="detail-form" id="detail_form">
-        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid var(--police-green); padding-bottom:10px; margin-bottom:20px; flex-wrap:wrap; gap:10px;">
-            <h3 id="form_title_mode" style="margin:0; color:var(--police-green); font-size:14px;">PHIẾU THÔNG TIN CHI TIẾT ĐỐI TƯỢNG</h3>
-            <div style="display:flex; gap:8px;">
-                <button class="photo-btn btn-danger" id="delete_person_btn" style="padding:6px 10px; width:auto;">🗑️ Xóa</button>
-                <button class="back-btn" id="back_btn" style="padding:6px 10px; cursor:pointer; font-weight:bold; background:#e5e7eb; border:none; border-radius:4px; font-size:11px;">← Trở lại</button>
-            </div>
-        </div>
-        
-        <div class="form-container-flex">
-            <div class="photo-section">
-                <label>Ảnh đối tượng</label>
-                <div class="photo-box" id="photo_container"><div class="photo-placeholder">Chưa có ảnh</div></div>
-                <button class="photo-btn" id="open_camera_btn">📷 Chụp ảnh</button>
-                <button class="photo-btn btn-danger" id="delete_photo_btn" style="display:none;">❌ Xóa Ảnh</button>
+    <!-- PASSWORD MODAL -->
+    <div id="auth-modal" class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl max-w-md w-full p-6 shadow-2xl">
+            <div class="text-center mb-6">
+                <div class="bg-blue-100 text-blue-600 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-3 text-2xl">
+                    <i class="fa-solid fa-shield-halved"></i>
+                </div>
+                <h2 class="text-2xl font-bold text-slate-900">Đăng Nhập Hệ Thống</h2>
+                <p class="text-sm text-slate-500 mt-1">Phần mềm Quản Lý Đối Tượng</p>
             </div>
             
-            <div class="form-grid">
-                <div class="section-separator">Thông tin căn cước & Lai lịch</div>
-                <div class="form-field highlight-input"><label>Họ tên</label><input type="text" id="form_hoten"></div>
-                <div class="form-field"><label>Tên khác</label><input type="text" id="form_tenkhac"></div>
-                <div class="form-field"><label>Năm sinh</label><input type="text" id="form_namsinh"></div>
-                <div class="form-field"><label>Giới tính</label><input type="text" id="form_gioitinh"></div>
-                <div class="form-field"><label>Dân tộc</label><input type="text" id="form_dantoc"></div>
-                <div class="form-field"><label>Tôn giáo</label><input type="text" id="form_tongiao"></div>
-                <div class="form-field span-2"><label>Quê quán</label><input type="text" id="form_quequan"></div>
-                
-                <div class="form-field">
-                    <label>Số ĐTDĐ</label>
-                    <div class="phone-input-container">
-                        <input type="text" id="form_sodt" placeholder="Nhập số điện thoại">
-                        <a href="#" id="call_trigger_btn" class="call-btn" title="Gọi trực tiếp">📞 Gọi</a>
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-slate-700 mb-1">Mật khẩu truy cập</label>
+                <div class="flex gap-2">
+                    <input type="password" id="password-input" value="Dancu@123" placeholder="Nhập mật khẩu..." class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    <button type="button" onclick="autofillAndLogin()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-lg transition text-sm flex items-center gap-1.5 shrink-0 font-medium">
+                        <i class="fa-solid fa-arrow-right-to-bracket"></i> Vào ngay
+                    </button>
+                </div>
+                <p class="text-xs text-slate-500 mt-1">Mật khẩu mặc định: <span class="font-semibold text-blue-600">Dancu@123</span></p>
+            </div>
+            <div id="auth-error" class="text-red-500 text-sm mb-4 hidden">Mật khẩu không chính xác. Vui lòng thử lại.</div>
+            <button type="button" onclick="autofillAndLogin()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 rounded-lg transition duration-200">
+                Truy Cập Hệ Thống
+            </button>
+        </div>
+    </div>
+
+    <!-- MAIN APP CONTAINER -->
+    <div id="app-container" class="hidden flex-1 flex flex-col">
+        <!-- HEADER -->
+        <header class="bg-blue-800 text-white shadow-lg sticky top-0 z-40">
+            <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center gap-3">
+                <div class="flex items-center space-x-3">
+                    <div class="bg-blue-700 p-2 rounded-lg">
+                        <i class="fa-solid fa-users-gear text-xl"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-lg md:text-xl font-bold tracking-wide">QUẢN LÝ ĐỐI TƯỢNG</h1>
+                        <p class="text-xs text-blue-200">Hệ thống quản lý dữ liệu — Cập nhật đến ngày hiện tại</p>
                     </div>
                 </div>
-                
-                <div class="form-field span-2"><label>Thường trú</label><input type="text" id="form_thuongtru"></div>
-                <div class="form-field span-2"><label>Nơi cư trú</label><input type="text" id="form_noicutru"></div>
-                <div class="form-field"><label>TDP</label><input type="text" id="form_tdp"></div>
 
-                <div class="section-separator">Quá trình tư pháp & Bản án hiện tại</div>
-                <div class="form-field"><label>Ngày bắt</label><input type="text" id="form_ngaybat"></div>
-                <div class="form-field"><label>Bản án</label><input type="text" id="form_banan"></div>
-                <div class="form-field"><label>Ngày ký BA</label><input type="text" id="form_ngaykyba"></div>
-                <div class="form-field span-2"><label>Đơn vị ký BA</label><input type="text" id="form_donvikyba"></div>
-                <div class="form-field"><label>QĐ THA</label><input type="text" id="form_qdtha"></div>
-                <div class="form-field"><label>Ngày ký QĐ THA</label><input type="text" id="form_ngaykyqdtha"></div>
-                <div class="form-field span-2"><label>Đơn vị ký QĐ THA</label><input type="text" id="form_donvikyqdtha"></div>
-
-                <!-- LỊCH SỬ CHẤP HÀNH ÁN -->
-                <div class="section-separator">Lịch sử chấp hành án (Các tiền án trước)</div>
-                <div id="history_container" class="full-width"></div>
-                <div class="full-width" style="padding:12px; border: 1px dashed var(--police-green); border-radius: 4px; background: #f9fafb;">
-                    <label style="color:var(--police-green); margin-bottom:8px; font-size:12px;">➕ Thêm lần án / Tiền án mới</label>
-                    
-                    <div style="display:grid; grid-template-columns: 1fr; gap:10px; margin-bottom:10px;">
-                        <div class="form-field"><label>Số bản án</label><input type="text" id="new_ba_so" placeholder="Số bản án"></div>
-                        <div class="form-field"><label>Ngày ban hành BA</label><input type="text" id="new_ba_ngay" placeholder="DD/MM/YYYY"></div>
-                        <div class="form-field"><label>Cơ quan ban hành BA</label><input type="text" id="new_ba_coquan" placeholder="Tên cơ quan"></div>
+                <!-- TOP ACTIONS / BUTTONS -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="openAddModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-sm px-3 py-2 rounded-lg font-medium flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-user-plus"></i> <span class="hidden sm:inline">Thêm đối tượng</span>
+                    </button>
+                    <button onclick="openQRScanModal()" class="bg-purple-600 hover:bg-purple-700 text-white text-sm px-3 py-2 rounded-lg font-medium flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-qrcode"></i> <span class="hidden sm:inline">Quét QR CCCD</span>
+                    </button>
+                    <div class="relative inline-block text-left">
+                        <button onclick="toggleMenu()" class="bg-blue-700 hover:bg-blue-600 text-white text-sm px-3 py-2 rounded-lg font-medium flex items-center gap-1.5 transition">
+                            <i class="fa-solid fa-bars"></i> Menu <i class="fa-solid fa-chevron-down text-xs"></i>
+                        </button>
+                        <div id="dropdown-menu" class="hidden absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-xl border border-slate-200 z-50 py-1 text-slate-700">
+                            <button onclick="openQRScanModal()" class="w-full text-left px-4 py-2.5 text-sm hover:bg-slate-100 flex items-center gap-2"><i class="fa-solid fa-qrcode text-purple-600 w-5"></i> Quét QR CCCD</button>
+                            <button onclick="triggerImportExcel()" class="w-full text-left px-4 py-2.5 text-sm hover:bg-slate-100 flex items-center gap-2"><i class="fa-solid fa-file-excel text-emerald-600 w-5"></i> Nhập Excel</button>
+                            <button onclick="exportExcel()" class="w-full text-left px-4 py-2.5 text-sm hover:bg-slate-100 flex items-center gap-2"><i class="fa-solid fa-file-arrow-down text-blue-600 w-5"></i> Xuất Excel</button>
+                            <button onclick="backupJSON()" class="w-full text-left px-4 py-2.5 text-sm hover:bg-slate-100 flex items-center gap-2"><i class="fa-solid fa-database text-purple-600 w-5"></i> Sao lưu JSON</button>
+                            <button onclick="triggerRestoreJSON()" class="w-full text-left px-4 py-2.5 text-sm hover:bg-slate-100 flex items-center gap-2"><i class="fa-solid fa-rotate-left text-amber-600 w-5"></i> Khôi phục JSON</button>
+                            <button onclick="openChangePasswordModal()" class="w-full text-left px-4 py-2.5 text-sm hover:bg-slate-100 flex items-center gap-2"><i class="fa-solid fa-key text-blue-600 w-5"></i> Đổi mật khẩu</button>
+                            <div class="border-t border-slate-100 my-1"></div>
+                            <button onclick="confirmClearAll()" class="w-full text-left px-4 py-2.5 text-sm hover:bg-red-50 text-red-600 flex items-center gap-2"><i class="fa-solid fa-trash-can w-5"></i> Xóa toàn bộ dữ liệu</button>
+                        </div>
                     </div>
+                </div>
+            </div>
+        </header>
 
-                    <div style="display:grid; grid-template-columns: 1fr; gap:10px; margin-bottom:10px;">
-                        <div class="form-field"><label>Số QĐ THA</label><input type="text" id="new_qd_so" placeholder="Số QĐ THA"></div>
-                        <div class="form-field"><label>Ngày ban hành QĐ</label><input type="text" id="new_qd_ngay" placeholder="DD/MM/YYYY"></div>
-                        <div class="form-field"><label>Cơ quan ban hành QĐ</label><input type="text" id="new_qd_coquan" placeholder="Tên cơ quan"></div>
+        <!-- HIDDEN FILE INPUTS -->
+        <input type="file" id="excel-file-input" accept=".xlsx, .xls" class="hidden" onchange="handleExcelImport(event)">
+        <input type="file" id="json-file-input" accept=".json" class="hidden" onchange="handleJSONRestore(event)">
+
+        <!-- MAIN CONTENT AREA -->
+        <main class="max-w-7xl mx-auto px-4 py-6 w-full flex-1">
+            <!-- STATISTICS & SEARCH BAR -->
+            <div class="bg-white rounded-2xl p-4 md:p-6 card-shadow mb-6">
+                <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider"><i class="fa-solid fa-filter text-blue-600 mr-1"></i> Bấm vào mục thống kê để lọc nhanh theo diện</span>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button id="btn-con-han-quan-ly" onclick="toggleConHanQuanLy()" class="bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-xs font-bold px-3 py-1.5 rounded-lg transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-hourglass-half"></i> Đối tượng nào còn hạn quản lý (<span id="stat-con-han">0</span>)
+                        </button>
+                        <button id="reset-category-btn" onclick="resetAllFilters()" class="hidden text-xs text-blue-600 hover:text-blue-800 font-semibold underline">
+                            Hiển thị tất cả
+                        </button>
                     </div>
-
-                    <div style="display:grid; grid-template-columns: 1fr; gap:10px; margin-bottom:10px;">
-                        <div class="form-field"><label>Số GCN CHX</label><input type="text" id="new_gcn_so" placeholder="Số GCN CHX"></div>
-                        <div class="form-field"><label>Ngày ban hành GCN</label><input type="text" id="new_gcn_ngay" placeholder="DD/MM/YYYY"></div>
-                        <div class="form-field"><label>Cơ quan ban hành GCN</label><input type="text" id="new_gcn_coquan" placeholder="Tên cơ quan"></div>
-                    </div>
-
-                    <div style="display:grid; grid-template-columns: 1fr; gap:10px; margin-bottom:10px;">
-                        <div class="form-field"><label>Án phạt</label><input type="text" id="new_anphat" placeholder="Ví dụ: 3 năm tù..."></div>
-                    </div>
-
-                    <button type="button" id="add_an_btn" class="photo-btn" style="margin-top:5px; max-width:none;">Thêm vào lịch sử án</button>
                 </div>
 
-                <!-- CHẤP HÀNH ÁN & QUẢN LÝ ĐỊA PHƯƠNG -->
-                <div class="section-separator">Chấp hành án & Quản lý địa phương</div>
-                <div class="form-field"><label>GCN CHX</label><input type="text" id="form_gcnchx"></div>
-                <div class="form-field"><label>Ngày ký GCN</label><input type="text" id="form_ngaykygcn"></div>
-                <div class="form-field"><label>Đơn vị ký GCN</label><input type="text" id="form_donvikygcn"></div>
-                
-                <div class="form-field full-width" style="background: #f0fdf4; padding: 10px; border: 1px dashed #10b981; border-radius: 4px; margin-top: 5px;">
-                    <label style="color: var(--police-green); margin-bottom: 6px;">📄 File scan Giấy chứng nhận CHX</label>
-                    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                        <input type="file" id="form_file_scan_gcn" accept=".pdf, image/*" style="font-size: 11px; flex: 1; min-width: 150px;" />
-                        <button type="button" id="open_scan_camera_btn" class="photo-btn" style="width: auto; background-color: var(--police-green); padding: 6px 10px;">📷 Chụp</button>
-                        <button type="button" id="view_scan_btn" class="photo-btn" style="width: auto; background-color: var(--police-gold); display: none; padding: 6px 10px;">👁️ Xem</button>
-                        <button type="button" id="delete_scan_btn" class="photo-btn btn-danger" style="width: auto; display: none; padding: 6px 10px;">❌ Xóa</button>
+                <!-- THỐNG KÊ CHI TIẾT (11 MỤC) -->
+                <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 mb-6">
+                    <div id="card-filter-all" onclick="setCategoryFilter('all')" class="stat-card active-filter ring-2 ring-blue-600 bg-blue-50 p-3 rounded-xl border border-blue-200 text-center">
+                        <div class="text-[11px] text-blue-700 font-semibold uppercase leading-tight">Tổng số</div>
+                        <div id="stat-total" class="text-xl font-bold text-blue-900 mt-1">0</div>
                     </div>
-                    <div id="scan_file_info" style="font-size: 11px; color: #6b7280; margin-top: 5px; font-style: italic;">Chưa có file scan nào được lưu.</div>
+                    <div id="card-filter-caitao" onclick="setCategoryFilter('caitao')" class="stat-card bg-cyan-50 p-3 rounded-xl border border-cyan-100 text-center">
+                        <div class="text-[11px] text-cyan-700 font-semibold uppercase leading-tight">Cải tạo không giam giữ</div>
+                        <div id="stat-caitao" class="text-xl font-bold text-cyan-900 mt-1">0</div>
+                    </div>
+                    <div id="card-filter-thathuoc" onclick="setCategoryFilter('thathuoc')" class="stat-card bg-indigo-50 p-3 rounded-xl border border-indigo-100 text-center">
+                        <div class="text-[11px] text-indigo-700 font-semibold uppercase leading-tight">Tha tù trước thời hạn có điều kiện</div>
+                        <div id="stat-thathuoc" class="text-xl font-bold text-indigo-900 mt-1">0</div>
+                    </div>
+                    <div id="card-filter-hoan" onclick="setCategoryFilter('hoan')" class="stat-card bg-purple-50 p-3 rounded-xl border border-purple-100 text-center">
+                        <div class="text-[11px] text-purple-700 font-semibold uppercase leading-tight">Hoãn chấp hành án phạt tù</div>
+                        <div id="stat-hoan" class="text-xl font-bold text-purple-900 mt-1">0</div>
+                    </div>
+                    <div id="card-filter-camdi" onclick="setCategoryFilter('camdi')" class="stat-card bg-rose-50 p-3 rounded-xl border border-rose-100 text-center">
+                        <div class="text-[11px] text-rose-700 font-semibold uppercase leading-tight">Cấm đi khỏi nơi cư trú</div>
+                        <div id="stat-camdi" class="text-xl font-bold text-rose-900 mt-1">0</div>
+                    </div>
+                    <div id="card-filter-chap_hanh_xong" onclick="setCategoryFilter('chap_hanh_xong')" class="stat-card bg-emerald-50 p-3 rounded-xl border border-emerald-100 text-center">
+                        <div class="text-[11px] text-emerald-700 font-semibold uppercase leading-tight">Chấp hành xong hình phạt tù</div>
+                        <div id="stat-chap_hanh_xong" class="text-xl font-bold text-emerald-900 mt-1">0</div>
+                    </div>
+                    <div id="card-filter-an_treo" onclick="setCategoryFilter('an_treo')" class="stat-card bg-sky-50 p-3 rounded-xl border border-sky-200 text-center">
+                        <div class="text-[11px] text-sky-700 font-semibold uppercase leading-tight">Tù cho hưởng án treo</div>
+                        <div id="stat-an_treo" class="text-xl font-bold text-sky-900 mt-1">0</div>
+                    </div>
+                    <div id="card-filter-truy_na" onclick="setCategoryFilter('truy_na')" class="stat-card bg-red-50 p-3 rounded-xl border border-red-200 text-center">
+                        <div class="text-[11px] text-red-700 font-semibold uppercase leading-tight">Đối tượng truy nã</div>
+                        <div id="stat-truy_na" class="text-xl font-bold text-red-900 mt-1">0</div>
+                    </div>
+                    <div id="card-filter-truong_giao_duong" onclick="setCategoryFilter('truong_giao_duong')" class="stat-card bg-amber-50 p-3 rounded-xl border border-amber-100 text-center">
+                        <div class="text-[11px] text-amber-700 font-semibold uppercase leading-tight">Trường giáo dưỡng về</div>
+                        <div id="stat-truong_giao_duong" class="text-xl font-bold text-amber-900 mt-1">0</div>
+                    </div>
+                    <div id="card-filter-sau_cai_nghien" onclick="setCategoryFilter('sau_cai_nghien')" class="stat-card bg-teal-50 p-3 rounded-xl border border-teal-100 text-center">
+                        <div class="text-[11px] text-teal-700 font-semibold uppercase leading-tight">Quản lý sau cai nghiện</div>
+                        <div id="stat-sau_cai_nghien" class="text-xl font-bold text-teal-900 mt-1">0</div>
+                    </div>
+                    <div id="card-filter-ma_tuy" onclick="setCategoryFilter('ma_tuy')" class="stat-card bg-orange-50 p-3 rounded-xl border border-orange-100 text-center sm:col-span-2 md:col-span-2 lg:col-span-2">
+                        <div class="text-[11px] text-orange-700 font-semibold uppercase leading-tight">Đối tượng sử dụng ma túy</div>
+                        <div id="stat-ma_tuy" class="text-xl font-bold text-orange-900 mt-1">0</div>
+                    </div>
                 </div>
 
-                <div class="form-field span-2"><label>Án phạt (Chấp hành án)</label><input type="text" id="form_anphat_tha" placeholder="Án phạt phần chấp hành án"></div>
-                
-                <div class="form-field"><label>Ngày trình diện</label><input type="text" id="form_ngaytrinhdien"></div>
-                <div class="form-field"><label>Ngày BĐ chấp hành</label><input type="text" id="form_ngaybdchaphanh"></div>
-                <div class="form-field"><label>Ngày CH xong</label><input type="text" id="form_ngaychxong"></div>
-                <div class="form-field"><label>TG đã CH</label><input type="text" id="form_tgdachah"></div>
-                <div class="form-field"><label>Thời gian còn</label><input type="text" id="form_thoigiancon"></div>
-                <div class="form-field"><label>Thử thách</label><input type="text" id="form_thuthach"></div>
-                <div class="form-field"><label>APHS</label><input type="text" id="form_aphs"></div>
-
-                <div class="section-separator">Học vấn, Tiền án & Tệ nạn</div>
-                <div class="form-field"><label>Học vấn</label><input type="text" id="form_hocvan"></div>
-                <div class="form-field"><label>Nghề nghiệp</label><input type="text" id="form_nghenghiep"></div>
-                <div class="form-field"><label>Nghề được học THA</label><input type="text" id="form_ngheduochoctha"></div>
-                <div class="form-field"><label>Tiền án</label><input type="text" id="form_tienan"></div>
-                <div class="form-field"><label>Tiền sự</label><input type="text" id="form_tiensu"></div>
-                <div class="form-field"><label>Sử dụng MT loại</label><input type="text" id="form_sudungmtloai"></div>
-
-                <div class="section-separator">Thân nhân</div>
-                <div class="form-field span-2"><label>Tên cha</label><input type="text" id="form_tencha"></div>
-                <div class="form-field"><label>NCT Cha</label><input type="text" id="form_nctcha"></div>
-                <div class="form-field span-2"><label>Tên mẹ</label><input type="text" id="form_tenme"></div>
-                <div class="form-field"><label>NCT mẹ</label><input type="text" id="form_nctme"></div>
-
-                <div class="section-separator">Thông tin chung</div>
-                <div class="form-field full-width"><label>Hình thức quản lý</label><input type="text" id="form_hinhthucquanly"></div>
-                <div class="form-field full-width highlight-input"><label>Tội danh</label><input type="text" id="form_toidanh"></div>
-                <div class="form-field full-width"><label>Án phạt (Chung)</label><input type="text" id="form_anphat"></div>
-                <div class="form-field full-width"><label>Ghi chú</label><textarea id="form_ghichu"></textarea></div>
-                
-                <div class="form-field full-width" id="action_save_container" style="display:none;">
-                    <button class="photo-btn save-new-btn" id="submit_new_person_btn">💾 Lưu đối tượng vào hệ thống</button>
+                <!-- PHẦN THỐNG KÊ RIÊNG THEO TỘI DANH CHO TỪNG DIỆN -->
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 mb-6">
+                    <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+                        <h4 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                            <i class="fa-solid fa-chart-pie text-blue-600"></i> Thống Kê Riêng Theo Tội Danh:
+                            <span id="crime-breakdown-title" class="text-blue-700 underline">Tất cả đối tượng</span>
+                        </h4>
+                        <div class="flex items-center gap-2">
+                            <label for="crime-category-select" class="text-xs font-semibold text-slate-600">Chọn diện:</label>
+                            <select id="crime-category-select" onchange="setCategoryFilter(this.value)" class="text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-semibold text-slate-700 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                                <option value="all">Tổng số (Tất cả diện)</option>
+                                <option value="caitao">Cải tạo không giam giữ</option>
+                                <option value="thathuoc">Tha tù trước thời hạn có điều kiện</option>
+                                <option value="hoan">Hoãn chấp hành án phạt tù</option>
+                                <option value="camdi">Cấm đi khỏi nơi cư trú</option>
+                                <option value="chap_hanh_xong">Chấp hành xong hình phạt tù</option>
+                                <option value="an_treo">Tù cho hưởng án treo</option>
+                                <option value="truy_na">Đối tượng truy nã</option>
+                                <option value="truong_giao_duong">Trường giáo dưỡng về</option>
+                                <option value="sau_cai_nghien">Quản lý sau cai nghiện</option>
+                                <option value="ma_tuy">Đối tượng sử dụng ma túy</option>
+                            </select>
+                            <button id="clear-crime-filter-btn" onclick="clearCrimeFilter()" class="hidden text-xs bg-rose-100 text-rose-700 hover:bg-rose-200 font-semibold px-2.5 py-1 rounded-lg transition">
+                                Bỏ lọc tội danh
+                            </button>
+                        </div>
+                    </div>
+                    <div id="crime-breakdown-list" class="flex flex-wrap gap-2"></div>
                 </div>
+
+                <!-- SEARCH INPUT -->
+                <div class="relative">
+                    <span class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400">
+                        <i class="fa-solid fa-magnifying-glass text-lg"></i>
+                    </span>
+                    <input type="text" id="search-input" oninput="applyFilters()" placeholder="Tìm kiếm theo Họ tên, Số điện thoại, Địa chỉ, Căn cước, Tổ dân phố, Tội danh..." class="w-full pl-12 pr-10 py-3.5 bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:bg-white focus:outline-none text-sm md:text-base">
+                    <button id="clear-search" onclick="clearSearch()" class="hidden absolute inset-y-0 right-0 pr-4 flex items-center text-slate-400 hover:text-slate-600">
+                        <i class="fa-solid fa-xmark text-lg"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- OBJECT LIST VIEW -->
+            <div class="bg-white rounded-2xl card-shadow overflow-hidden">
+                <div class="px-6 py-4 border-b border-slate-200 flex flex-wrap justify-between items-center gap-2 bg-slate-50">
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h3 class="font-bold text-slate-800 text-lg flex items-center gap-2">
+                                <i class="fa-solid fa-id-card-clip text-blue-600"></i> Danh Sách Đối Tượng
+                            </h3>
+                            <span id="active-category-badge" class="hidden text-xs bg-amber-100 text-amber-800 border border-amber-300 font-bold px-2.5 py-0.5 rounded-full flex items-center gap-1.5">
+                                <span id="active-category-label"></span>
+                                <button onclick="setCategoryFilter('all')" title="Bỏ lọc diện" class="hover:text-red-600"><i class="fa-solid fa-circle-xmark"></i></button>
+                            </span>
+                            <span id="active-crime-badge" class="hidden text-xs bg-indigo-100 text-indigo-800 border border-indigo-300 font-bold px-2.5 py-0.5 rounded-full flex items-center gap-1.5">
+                                <span id="active-crime-label"></span>
+                                <button onclick="clearCrimeFilter()" title="Bỏ lọc tội danh" class="hover:text-red-600"><i class="fa-solid fa-circle-xmark"></i></button>
+                            </span>
+                            <span id="active-conhan-badge" class="hidden text-xs bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold px-2.5 py-0.5 rounded-full flex items-center gap-1.5">
+                                <span>Còn hạn quản lý</span>
+                                <button onclick="toggleConHanQuanLy()" title="Bỏ lọc còn hạn" class="hover:text-red-600"><i class="fa-solid fa-circle-xmark"></i></button>
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-0.5">Nhấn vào từng đối tượng để xem hồ sơ chi tiết</p>
+                    </div>
+                    <span id="list-count-badge" class="text-xs bg-blue-100 text-blue-800 font-semibold px-2.5 py-1 rounded-full">0 đối tượng</span>
+                </div>
+
+                <!-- DESKTOP TABLE VIEW (CHỈ HIỂN THỊ HỌ TÊN, SĐT, ĐỊA CHỈ) -->
+                <div class="hidden md:block overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-100 text-slate-700 text-xs uppercase font-semibold border-b border-slate-200">
+                                <th class="py-3.5 px-4 w-16 text-center">STT</th>
+                                <th class="py-3.5 px-4">Họ và tên</th>
+                                <th class="py-3.5 px-4">Số điện thoại</th>
+                                <th class="py-3.5 px-4">Địa chỉ</th>
+                                <th class="py-3.5 px-4 text-center w-36">Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody id="desktop-table-body" class="divide-y divide-slate-200 text-sm"></tbody>
+                    </table>
+                </div>
+
+                <!-- MOBILE CARD VIEW (CHỈ HIỂN THỊ HỌ TÊN, SĐT, ĐỊA CHỈ) -->
+                <div class="md:hidden divide-y divide-slate-200" id="mobile-card-list"></div>
+
+                <!-- EMPTY STATE -->
+                <div id="empty-state" class="hidden py-16 text-center">
+                    <div class="text-slate-300 text-5xl mb-3"><i class="fa-solid fa-folder-open"></i></div>
+                    <p class="text-slate-500 font-medium">Không tìm thấy đối tượng nào phù hợp</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- BACK TO TOP BUTTON -->
+    <button id="back-to-top" onclick="scrollToTop()" class="hidden fixed bottom-6 right-6 bg-blue-600 hover:bg-blue-700 text-white w-12 h-12 rounded-full shadow-xl flex items-center justify-center text-lg z-40 transition-all duration-300">
+        <i class="fa-solid fa-arrow-up"></i>
+    </button>
+
+    <!-- DETAIL MODAL -->
+    <div id="detail-modal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center p-2 md:p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl max-w-4xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden my-auto">
+            <div class="bg-blue-800 text-white px-6 py-4 flex justify-between items-center">
+                <h3 class="text-lg font-bold flex items-center gap-2"><i class="fa-solid fa-address-card"></i> Chi Tiết Đối Tượng</h3>
+                <div class="flex items-center gap-2">
+                    <button onclick="copyCurrentDetailText()" class="bg-blue-700 hover:bg-blue-600 text-white text-xs px-3 py-1.5 rounded-lg font-medium flex items-center gap-1.5 transition"><i class="fa-regular fa-copy"></i> Sao chép TT</button>
+                    <button onclick="closeDetailModal()" class="text-blue-200 hover:text-white text-xl p-1"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+            </div>
+            <div id="detail-content" class="p-4 md:p-6 overflow-y-auto flex-1 space-y-5 bg-slate-50"></div>
+            <div class="bg-white border-t border-slate-200 px-6 py-3 flex justify-end gap-3">
+                <button onclick="editCurrentDetail()" class="bg-blue-600 hover:bg-blue-700 text-white text-sm px-4 py-2 rounded-lg font-medium flex items-center gap-1.5 transition"><i class="fa-solid fa-pen-to-square"></i> Chỉnh sửa</button>
+                <button onclick="closeDetailModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-sm px-4 py-2 rounded-lg font-medium transition">Đóng</button>
             </div>
         </div>
     </div>
-</div>
 
-<script>
-const DEFAULT_PASSWORD = "Admin@123"; 
-let globalExcelData = [];
-let currentViewingItem = null;
-let isAddingNewMode = false;
-let cameraStream = null;
-let scanCameraStream = null;
-let html5QrCodeScanner = null;
-
-const fieldMapping = {
-    'form_tenkhac': ['Tên khác', 'Ten khac'],
-    'form_dantoc': ['Dân tộc', 'Dan toc'],
-    'form_tongiao': ['Tôn giáo', 'Ton giao'],
-    'form_quequan': ['Quê quán', 'Que quan'],
-    'form_sodt': ['Số ĐTDĐ', 'Số điện thoại', 'So dien thoai', 'SĐT', 'SDT'],
-    'form_noicutru': ['Nơi cư trú', 'Noi cu tru'],
-    'form_tdp': ['TDP', 'Tổ dân phố', 'To dan pho'],
-    'form_ngaybat': ['Ngày bắt', 'Ngay bat'],
-    'form_banan': ['Bản án', 'Ban an'],
-    'form_ngaykyba': ['Ngày ký BA', 'Ngay ky BA'],
-    'form_donvikyba': ['Đơn vị ký BA', 'Don vi ky BA'],
-    'form_qdtha': ['QĐ THA', 'QD THA'],
-    'form_ngaykyqdtha': ['Ngày ký QĐ THA', 'Ngay ky QD THA'],
-    'form_donvikyqdtha': ['Đơn vị ký QĐ THA', 'Don vi ky QD THA'],
-    'form_gcnchx': ['GCN CHX', 'GCNCHX'],
-    'form_ngaykygcn': ['Ngày ký GCN', 'Ngay ky GCN'],
-    'form_donvikygcn': ['Đơn vị ký GCN', 'Don vi ky GCN'],
-    'form_anphat_tha': ['Án phạt THA', 'An phat THA'],
-    'form_ngaytrinhdien': ['Ngày trình diện', 'Ngay trinh dien'],
-    'form_ngaybdchaphanh': ['Ngày BĐ chấp hành', 'Ngay BD chap hanh'],
-    'form_ngaychxong': ['Ngày CH xong', 'Ngay CH xong'],
-    'form_tgdachah': ['TG đã CH', 'TG da CH'],
-    'form_thoigiancon': ['Thời gian còn', 'Thoi gian con'],
-    'form_thuthach': ['Thử thách', 'Thu thach'],
-    'form_aphs': ['APHS', 'Aphs'],
-    'form_hocvan': ['Học vấn', 'Hoc van'],
-    'form_nghenghiep': ['Nghề nghiệp', 'Nghe nghiep'],
-    'form_ngheduochoctha': ['Nghề được học THA', 'Nghe duoc hoc THA'],
-    'form_tienan': ['Tiền án', 'Tien an'],
-    'form_tiensu': ['Tiền sự', 'Tien su'],
-    'form_sudungmtloai': ['Sử dụng MT loại', 'Su dung MT loai'],
-    'form_tencha': ['Tên cha', 'Ten cha'],
-    'form_nctcha': ['NCT Cha', 'NCT cha'],
-    'form_tenme': ['Tên mẹ', 'Ten me'],
-    'form_nctme': ['NCT mẹ', 'NCT me'],
-    'form_hinhthucquanly': ['Hình thức quản lý', 'Hinh thuc quan ly'],
-    'form_toidanh': ['Tội danh', 'Toi danh'],
-    'form_anphat': ['Án phạt', 'An phat'],
-    'form_ghichu': ['Ghi chú', 'Ghi chu']
-};
-
-function getStoredPassword() { return localStorage.getItem('app_security_password') || DEFAULT_PASSWORD; }
-
-function validateStrongPassword(password) {
-    return password.length >= 8 && /[a-zA-Z]/.test(password) && /[0-9]/.test(password) && /[^a-zA-Z0-9]/.test(password);
-}
-
-function checkLogin() {
-    if (document.getElementById('password_input').value === getStoredPassword()) {
-        document.getElementById('auth_screen').style.display = 'none';
-        checkAndLoadLocalCache();
-    } else {
-        document.getElementById('error_msg').style.display = 'block';
-    }
-}
-document.getElementById('login_btn').addEventListener('click', checkLogin);
-document.getElementById('password_input').addEventListener('keyup', (e) => { if (e.key === 'Enter') checkLogin(); });
-
-document.getElementById('open_pw_modal_btn').addEventListener('click', () => { document.getElementById('password_modal').style.display = 'flex'; });
-document.getElementById('modal_cancel_btn').addEventListener('click', () => { document.getElementById('password_modal').style.display = 'none'; });
-document.getElementById('modal_save_btn').addEventListener('click', () => {
-    let current = document.getElementById('pw_current').value;
-    let newP = document.getElementById('pw_new').value;
-    let conf = document.getElementById('pw_confirm').value;
-    
-    if (current !== getStoredPassword()) { alert("Mật khẩu cũ không chính xác!"); return; }
-    if (newP !== conf) { alert("Xác nhận mật khẩu mới không trùng khớp!"); return; }
-    if (!validateStrongPassword(newP)) {
-        alert("Mật khẩu mới không đủ mạnh!\nYêu cầu: Ít nhất 8 ký tự, bao gồm chữ cái, số và ký tự đặc biệt.");
-        return;
-    }
-    
-    localStorage.setItem('app_security_password', newP);
-    alert("Đổi mật khẩu thành công!");
-    document.getElementById('password_modal').style.display = 'none';
-    document.getElementById('pw_current').value = "";
-    document.getElementById('pw_new').value = "";
-    document.getElementById('pw_confirm').value = "";
-});
-
-function saveToLocalCache() { localStorage.setItem('hoso_excel_cache', JSON.stringify(globalExcelData)); }
-function checkAndLoadLocalCache() {
-    const cachedData = localStorage.getItem('hoso_excel_cache');
-    if(cachedData) {
-        try {
-            globalExcelData = JSON.parse(cachedData);
-            if(globalExcelData.length > 0) { activateMainSystem(); renderNameList(globalExcelData); }
-        } catch(err) { console.error(err); }
-    }
-}
-function activateMainSystem() {
-    document.getElementById('upload_section').style.display = 'none';
-    document.getElementById('search_section').style.display = 'flex';
-    document.getElementById('export_excel_btn').style.display = 'inline-block';
-    document.getElementById('clear_cache_btn').style.display = 'inline-block';
-    document.getElementById('open_qr_modal_btn').style.display = 'inline-block';
-    document.getElementById('open_manual_add_btn').style.display = 'inline-block';
-    document.getElementById('open_stats_btn').style.display = 'inline-block';
-}
-
-document.getElementById('clear_cache_btn').addEventListener('click', () => {
-    if(confirm("Xóa toàn bộ bộ nhớ tạm hệ thống?")) { localStorage.removeItem('hoso_excel_cache'); location.reload(); }
-});
-
-function getColumnValue(row, possibleKeys) {
-    if (!row) return "";
-    if (typeof possibleKeys === 'string') possibleKeys = [possibleKeys];
-    for (let key of possibleKeys) {
-        if (row[key] !== undefined && row[key] !== null) return row[key];
-        let foundKey = Object.keys(row).find(k => k.trim().toLowerCase() === key.trim().toLowerCase());
-        if (foundKey && row[foundKey] !== undefined && row[foundKey] !== null) return row[foundKey];
-    }
-    return "";
-}
-
-document.getElementById('excel_file').addEventListener('change', function(event) {
-    const file = event.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = function(e) {
-        const data = new Uint8Array(e.target.result);
-        const workbook = XLSX.read(data, { type: 'array', cellDates: true });
-        let rawData = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { defval: "" });
-        
-        globalExcelData = rawData.map(row => {
-            let newRow = {};
-            for (let key in row) {
-                if (row[key] instanceof Date) {
-                    let d = String(row[key].getUTCDate()).padStart(2, '0');
-                    let m = String(row[key].getUTCMonth() + 1).padStart(2, '0');
-                    newRow[key] = `${d}/${m}/${row[key].getUTCFullYear()}`;
-                } else { newRow[key] = row[key]; }
-            }
-            if(!newRow.LichSuAn) newRow.LichSuAn = [];
-            return newRow;
-        });
-        activateMainSystem(); saveToLocalCache(); renderNameList(globalExcelData);
-    };
-    reader.readAsArrayBuffer(file);
-});
-
-document.getElementById('open_manual_add_btn').addEventListener('click', function() {
-    let emptyItem = { 'LichSuAn': [] };
-    showDetailForm(emptyItem, true);
-    document.getElementById('form_title_mode').textContent = "➕ THÊM MỚI ĐỐI TƯỢNG THỦ CÔNG";
-});
-
-document.getElementById('delete_person_btn').addEventListener('click', function() {
-    if (!currentViewingItem) return;
-    let name = getColumnValue(currentViewingItem, ['Họ tên', 'Họ và tên']) || "đối tượng này";
-    if (confirm(`⚠️ Bạn có chắc chắn muốn xóa vĩnh viễn hồ sơ của đối tượng "${name}" không?`)) {
-        globalExcelData = globalExcelData.filter(item => item !== currentViewingItem);
-        saveToLocalCache();
-        alert("Đã xóa đối tượng thành công!");
-        document.getElementById('detail_form').style.display = 'none';
-        document.getElementById('results_list').style.display = 'block';
-        currentViewingItem = null;
-        isAddingNewMode = false;
-        renderNameList(globalExcelData);
-    }
-});
-
-document.getElementById('open_stats_btn').addEventListener('click', function() {
-    const statsModal = document.getElementById('stats_modal');
-    const statsContent = document.getElementById('stats_content');
-    
-    if (globalExcelData.length === 0) {
-        statsContent.innerHTML = "<p style='color:red;'>Chưa có dữ liệu để thống kê!</p>";
-        statsModal.style.display = 'flex';
-        return;
-    }
-
-    let statsMap = {};
-    globalExcelData.forEach(item => {
-        let tdp = String(getColumnValue(item, ['TDP', 'Tổ dân phố'])).trim();
-        if (!tdp) tdp = "Chưa rõ TDP";
-        let toidanh = String(getColumnValue(item, ['Tội danh'])).trim();
-        if (!toidanh) toidanh = "Chưa xác định tội danh";
-
-        if (!statsMap[tdp]) statsMap[tdp] = { total: 0, crimes: {} };
-        statsMap[tdp].total += 1;
-        if (!statsMap[tdp].crimes[toidanh]) statsMap[tdp].crimes[toidanh] = 0;
-        statsMap[tdp].crimes[toidanh] += 1;
-    });
-
-    let html = `<p style="font-weight:bold; margin-bottom:10px;">Tổng số đối tượng quản lý: <span style="color:var(--police-green); font-size:16px;">${globalExcelData.length}</span></p>`;
-    for (let tdp in statsMap) {
-        html += `
-            <div style="border: 1px solid #d1d5db; border-radius: 4px; padding: 12px; margin-bottom: 12px; background: #fdfdfd;">
-                <div style="font-weight: bold; color: var(--police-green); font-size: 14px; border-bottom: 1px solid #e5e7eb; padding-bottom: 5px; margin-bottom: 8px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 5px;">
-                    <span>🏠 ${tdp}</span>
-                    <span style="background: #e1efeb; padding: 2px 8px; border-radius: 10px; font-size: 12px;">Tổng: ${statsMap[tdp].total} đối tượng</span>
-                </div>
-                <ul style="margin: 0; padding-left: 20px; font-size: 13px;">
-        `;
-        for (let crime in statsMap[tdp].crimes) {
-            html += `<li style="margin-bottom: 4px;"><b>${crime}:</b> <span style="color: #b45309; font-weight: bold;">${statsMap[tdp].crimes[crime]}</span> đối tượng</li>`;
-        }
-        html += `</ul></div>`;
-    }
-    statsContent.innerHTML = html;
-    statsModal.style.display = 'flex';
-});
-
-document.getElementById('stats_close_btn').addEventListener('click', () => {
-    document.getElementById('stats_modal').style.display = 'none';
-});
-
-function renderNameList(data) {
-    const listContainer = document.getElementById('results_list');
-    listContainer.innerHTML = "";
-    document.getElementById('detail_form').style.display = 'none';
-    listContainer.style.display = 'block';
-    if (data.length === 0) {
-        listContainer.innerHTML = "<li style='color:#dc2626; text-align:center; display:block;'>Không tìm thấy đối tượng phù hợp!</li>";
-        return;
-    }
-    data.forEach((item) => {
-        let li = document.createElement('li');
-        
-        let photoData = getColumnValue(item, ['Ảnh', 'Anh']);
-        let avatarDiv = document.createElement('div');
-        avatarDiv.className = 'list-item-avatar';
-        if (photoData && String(photoData).trim() !== "") {
-            avatarDiv.innerHTML = `<img src="${photoData}" style="width:100%; height:100%; object-fit:cover;">`;
-        } else {
-            avatarDiv.textContent = "Không ảnh";
-        }
-
-        let infoDiv = document.createElement('div');
-        infoDiv.className = 'list-item-info';
-        
-        let txtName = getColumnValue(item, ['Họ tên', 'Họ và tên']) || "Không rõ họ tên";
-        let aliasVal = getColumnValue(item, ['Tên khác']);
-        let txtAlias = aliasVal ? ` (${aliasVal})` : "";
-        let tdpVal = getColumnValue(item, ['TDP', 'Tổ dân phố']);
-        let txtTdp = tdpVal ? ` - TDP: ${tdpVal}` : "";
-        let cccdVal = getColumnValue(item, ['Số CCCD', 'CCCD']);
-        let txtCccd = cccdVal ? ` [CCCD: ${cccdVal}]` : "";
-        
-        infoDiv.textContent = txtName + txtAlias + txtTdp + txtCccd;
-
-        li.appendChild(avatarDiv);
-        li.appendChild(infoDiv);
-
-        li.addEventListener('click', () => showDetailForm(item, false));
-        listContainer.appendChild(li);
-    });
-}
-
-function updateCallButton(phoneNumber) {
-    const callBtn = document.getElementById('call_trigger_btn');
-    const cleanNumber = String(phoneNumber).replace(/[^0-9+]/g, '');
-    if (cleanNumber && cleanNumber.trim() !== "") {
-        callBtn.href = "tel:" + cleanNumber;
-        callBtn.style.pointerEvents = "auto";
-        callBtn.style.opacity = "1";
-    } else {
-        callBtn.href = "#";
-        callBtn.style.pointerEvents = "none";
-        callBtn.style.opacity = "0.5";
-    }
-}
-document.getElementById('form_sodt').addEventListener('input', function() { updateCallButton(this.value); });
-
-function showDetailForm(item, isNewMode = false) {
-    currentViewingItem = item;
-    if(!currentViewingItem.LichSuAn) currentViewingItem.LichSuAn = [];
-    
-    isAddingNewMode = isNewMode;
-    document.getElementById('results_list').style.display = 'none';
-    
-    document.getElementById('form_hoten').value = getColumnValue(item, ['Họ tên', 'Họ và tên']);
-    document.getElementById('form_namsinh').value = getColumnValue(item, ['Năm sinh', 'Nam sinh']);
-    document.getElementById('form_gioitinh').value = getColumnValue(item, ['Giới tính', 'Gioi tính']);
-    document.getElementById('form_thuongtru').value = getColumnValue(item, ['Thường trú', 'Thuong tru']);
-    
-    for (let id in fieldMapping) {
-        let keys = fieldMapping[id];
-        let val = getColumnValue(item, keys);
-        let el = document.getElementById(id);
-        if(el) el.value = val;
-    }
-
-    updateCallButton(getColumnValue(item, ['Số ĐTDĐ', 'SĐT', 'Số điện thoại']));
-    renderPhoto(getColumnValue(item, ['Ảnh', 'Anh']));
-    renderLichSuAn(item);
-    
-    updateScanFileUI(item['FileScanGCN'], item['FileScanGCN_Name']);
-    document.getElementById('form_file_scan_gcn').value = "";
-
-    if (isNewMode) {
-        document.getElementById('form_title_mode').textContent = "🆕 THÊM / CẬP NHẬT ĐỐI TƯỢNG";
-        document.getElementById('action_save_container').style.display = 'block';
-        document.getElementById('delete_person_btn').style.display = 'none';
-    } else {
-        document.getElementById('form_title_mode').textContent = "PHIẾU THÔNG TIN CHI TIẾT ĐỐI TƯỢNG";
-        document.getElementById('action_save_container').style.display = 'none';
-        document.getElementById('delete_person_btn').style.display = 'inline-block';
-    }
-
-    document.getElementById('detail_form').style.display = 'block';
-}
-
-const fileScanInput = document.getElementById('form_file_scan_gcn');
-const viewScanBtn = document.getElementById('view_scan_btn');
-const deleteScanBtn = document.getElementById('delete_scan_btn');
-const scanFileInfo = document.getElementById('scan_file_info');
-
-fileScanInput.addEventListener('change', function(event) {
-    const file = event.target.files[0];
-    if (!file) return;
-
-    if (file.size > 5 * 1024 * 1024) {
-        alert("Dung lượng file quá lớn! Vui lòng chọn file dưới 5MB.");
-        fileScanInput.value = "";
-        return;
-    }
-
-    const reader = new FileReader();
-    reader.onload = function(e) {
-        const base64String = e.target.result;
-        if (currentViewingItem) {
-            currentViewingItem['FileScanGCN'] = base64String;
-            currentViewingItem['FileScanGCN_Name'] = file.name;
-            saveToLocalCache();
-        }
-        updateScanFileUI(base64String, file.name);
-        alert("Đã đính kèm và lưu file scan thành công!");
-    };
-    reader.readAsDataURL(file);
-});
-
-const scanCameraModal = document.getElementById('scan_camera_modal');
-const scanCameraVideo = document.getElementById('scan_camera_video');
-
-document.getElementById('open_scan_camera_btn').addEventListener('click', function() {
-    scanCameraModal.style.display = 'flex';
-    navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } })
-    .then(stream => { 
-        scanCameraStream = stream; 
-        scanCameraVideo.srcObject = stream; 
-    })
-    .catch(() => alert("Không thể khởi động Camera để quét tài liệu!"));
-});
-
-document.getElementById('scan_camera_close_btn').addEventListener('click', closeScanCameraModal);
-
-function closeScanCameraModal() {
-    if (scanCameraStream) { 
-        scanCameraStream.getTracks().forEach(track => track.stop()); 
-        scanCameraStream = null; 
-    }
-    scanCameraModal.style.display = 'none';
-}
-
-document.getElementById('scan_camera_capture_btn').addEventListener('click', function() {
-    const canvas = document.createElement('canvas');
-    canvas.width = scanCameraVideo.videoWidth || 1280;
-    canvas.height = scanCameraVideo.videoHeight || 720;
-    const ctx = canvas.getContext('2d');
-    ctx.drawImage(scanCameraVideo, 0, 0, canvas.width, canvas.height);
-    
-    const base64String = canvas.toDataURL('image/jpeg', 0.85);
-    const fileName = "Tai_lieu_Chup_Camera_" + new Date().toISOString().slice(0,10) + ".jpg";
-    
-    if (currentViewingItem) {
-        currentViewingItem['FileScanGCN'] = base64String;
-        currentViewingItem['FileScanGCN_Name'] = fileName;
-        saveToLocalCache();
-    }
-    
-    updateScanFileUI(base64String, fileName);
-    closeScanCameraModal();
-    alert("Đã chụp và lưu file tài liệu thành công!");
-});
-
-function updateScanFileUI(base64Data, fileName) {
-    const viewScanModal = document.getElementById('view_scan_modal');
-    const viewScanIframe = document.getElementById('view_scan_iframe');
-    const viewScanModalTitle = document.getElementById('view_scan_modal_title');
-    const downloadScanLink = document.getElementById('download_scan_link');
-    const closeScanModalBtn = document.getElementById('view_scan_close_btn');
-
-    if (base64Data && String(base64Data).trim() !== "") {
-        viewScanBtn.style.display = 'inline-block';
-        deleteScanBtn.style.display = 'inline-block';
-        scanFileInfo.textContent = `Đã lưu file: ${fileName || "Tai_lieu_scan.jpg"}`;
-        
-        viewScanBtn.onclick = function() {
-            viewScanModalTitle.textContent = "📄 " + (fileName || "Giấy chứng nhận chấp hành xong");
-            viewScanIframe.src = base64Data;
-            downloadScanLink.href = base64Data;
-            downloadScanLink.download = fileName || "GCN_CHX.jpg";
-            viewScanModal.style.display = 'flex';
-        };
-
-        closeScanModalBtn.onclick = function() {
-            viewScanIframe.src = "";
-            viewScanModal.style.display = 'none';
-        };
-
-        window.onclick = function(event) {
-            if (event.target === viewScanModal) {
-                viewScanIframe.src = "";
-                viewScanModal.style.display = 'none';
-            }
-        };
-    } else {
-        viewScanBtn.style.display = 'none';
-        deleteScanBtn.style.display = 'none';
-        scanFileInfo.textContent = "Chưa có file scan nào được lưu.";
-        fileScanInput.value = "";
-    }
-}
-
-deleteScanBtn.addEventListener('click', function() {
-    if (confirm("Bạn có chắc chắn muốn xóa file scan Giấy chứng nhận này không?")) {
-        if (currentViewingItem) {
-            currentViewingItem['FileScanGCN'] = "";
-            currentViewingItem['FileScanGCN_Name'] = "";
-            saveToLocalCache();
-        }
-        updateScanFileUI("", "");
-    }
-});
-
-function renderLichSuAn(item) {
-    const container = document.getElementById('history_container');
-    container.innerHTML = "";
-    
-    let history = item.LichSuAn || [];
-    if (history.length === 0) {
-        container.innerHTML = `<div style="font-size:12px; color:#6b7280; font-style:italic; padding:5px 0;">Chưa có lịch sử tiền án bổ sung nào.</div>`;
-        return;
-    }
-
-    history.forEach((an, index) => {
-        let div = document.createElement('div');
-        div.style = "border: 1px solid #d1d5db; padding: 12px; margin-bottom: 10px; border-radius: 4px; background: #fdfdfd; position: relative;";
-        div.innerHTML = `
-            <div style="font-weight:bold; color:var(--police-green); margin-bottom:8px; font-size:12px; text-transform: uppercase;">Lần án / Tiền án thứ ${index + 1}</div>
-            <div style="display:grid; grid-template-columns: 1fr; gap:6px; font-size:12px;">
-                <div style="background:#f3f4f6; padding:4px 8px; border-radius:3px;">
-                    <b>⚖️ Bản án:</b> Số: <b>${an.BA_So || "---"}</b> | Ngày: ${an.BA_Ngay || "---"} | Cơ quan: ${an.BA_CoQuan || "---"}
-                </div>
-                <div style="background:#f3f4f6; padding:4px 8px; border-radius:3px;">
-                    <b>📜 QĐ THA:</b> Số: <b>${an.QD_So || "---"}</b> | Ngày: ${an.QD_Ngay || "---"} | Cơ quan: ${an.QD_CoQuan || "---"}
-                </div>
-                <div style="background:#f3f4f6; padding:4px 8px; border-radius:3px;">
-                    <b>✅ GCN CHX:</b> Số: <b>${an.GCN_So || "---"}</b> | Ngày: ${an.GCN_Ngay || "---"} | Cơ quan: ${an.GCN_CoQuan || "---"}
-                </div>
-                <div style="background:#fefce8; padding:4px 8px; border-radius:3px; border-left:3px solid var(--police-gold);">
-                    <b>⚡ Án phạt:</b> ${an.AnPhat || "---"}
+    <!-- ADD/EDIT FORM MODAL -->
+    <div id="form-modal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center p-2 md:p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl max-w-5xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden my-auto">
+            <div class="bg-blue-800 text-white px-6 py-4 flex justify-between items-center">
+                <h3 id="form-modal-title" class="text-lg font-bold flex items-center gap-2"><i class="fa-solid fa-user-plus"></i> Thêm Đối Tượng Mới</h3>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="openQRScanModal()" class="bg-purple-600 hover:bg-purple-700 text-white text-xs px-3 py-1.5 rounded-lg font-medium flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-qrcode"></i> Quét QR điền nhanh
+                    </button>
+                    <button onclick="closeFormModal()" class="text-blue-200 hover:text-white text-xl p-1"><i class="fa-solid fa-xmark"></i></button>
                 </div>
             </div>
-            <button type="button" onclick="removeAn(${index})" style="position:absolute; top:8px; right:10px; background:none; border:none; color:red; cursor:pointer; font-weight:bold; font-size:12px;">❌ Xóa</button>
-        `;
-        container.appendChild(div);
-    });
-}
+            <form id="object-form" onsubmit="saveObjectForm(event)" class="flex-1 overflow-y-auto p-4 md:p-6 space-y-6 bg-slate-50">
+                <input type="hidden" id="edit-index" value="-1">
+                
+                <!-- PHOTO UPLOAD & CAMERA SECTION -->
+                <div class="bg-white p-4 rounded-xl border border-slate-200 flex flex-col sm:flex-row items-center gap-4">
+                    <div class="w-24 h-28 bg-slate-100 rounded-lg border border-slate-300 flex items-center justify-center overflow-hidden shrink-0 relative">
+                        <img id="preview-photo" src="" class="w-full h-full object-cover hidden" alt="Ảnh đối tượng">
+                        <div id="no-photo-text" class="text-xs text-slate-400 text-center p-2"><i class="fa-solid fa-camera text-xl mb-1"></i><br>Chưa có ảnh</div>
+                    </div>
+                    <div class="flex-1 w-full space-y-2">
+                        <label class="block text-sm font-semibold text-slate-700">Ảnh nhận diện đối tượng</label>
+                        <div class="flex flex-wrap gap-2">
+                            <label class="bg-blue-600 hover:bg-blue-700 text-white text-xs px-3.5 py-2 rounded-lg font-medium cursor-pointer transition flex items-center gap-1.5">
+                                <i class="fa-solid fa-folder-open"></i> Chọn từ thư viện
+                                <input type="file" id="photo-file-input" accept="image/*" onchange="handlePhotoUpload(event)" class="hidden">
+                            </label>
+                            <button type="button" onclick="openCameraModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-3.5 py-2 rounded-lg font-medium transition flex items-center gap-1.5">
+                                <i class="fa-solid fa-camera"></i> Chụp trực tiếp
+                            </button>
+                            <button type="button" onclick="clearPhoto()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs px-3 py-2 rounded-lg font-medium transition">Xóa ảnh</button>
+                        </div>
+                        <input type="hidden" id="form-photo-base64" name="photo">
+                        <p class="text-xs text-slate-500">Hỗ trợ tải ảnh từ thư viện hoặc chụp trực tiếp qua camera thiết bị.</p>
+                    </div>
+                </div>
 
-document.getElementById('add_an_btn').addEventListener('click', function() {
-    if (!currentViewingItem) return;
-    if(!currentViewingItem.LichSuAn) currentViewingItem.LichSuAn = [];
-    
-    let newAn = {
-        BA_So: document.getElementById('new_ba_so').value,
-        BA_Ngay: document.getElementById('new_ba_ngay').value,
-        BA_CoQuan: document.getElementById('new_ba_coquan').value,
-        QD_So: document.getElementById('new_qd_so').value,
-        QD_Ngay: document.getElementById('new_qd_ngay').value,
-        QD_CoQuan: document.getElementById('new_qd_coquan').value,
-        GCN_So: document.getElementById('new_gcn_so').value,
-        GCN_Ngay: document.getElementById('new_gcn_ngay').value,
-        GCN_CoQuan: document.getElementById('new_gcn_coquan').value,
-        AnPhat: document.getElementById('new_anphat').value
-    };
-    
-    if(!newAn.BA_So && !newAn.QD_So) {
-        alert("Vui lòng nhập ít nhất thông tin Số bản án hoặc Số QĐ THA!");
-        return;
-    }
+                <!-- THÔNG TIN CHUNG ĐỐI TƯỢNG -->
+                <div class="bg-white p-4 rounded-xl border border-slate-200 space-y-3">
+                    <h4 class="font-bold text-blue-800 text-sm border-b pb-2 flex items-center gap-2"><i class="fa-solid fa-user"></i> Thông Tin Cá Nhân, Cư Trú & Tiền Sự</h4>
+                    <div id="form-fields-container" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4"></div>
+                </div>
 
-    currentViewingItem.LichSuAn.push(newAn);
-    saveToLocalCache();
-    renderLichSuAn(currentViewingItem);
-    
-    document.getElementById('new_ba_so').value = "";
-    document.getElementById('new_ba_ngay').value = "";
-    document.getElementById('new_ba_coquan').value = "";
-    document.getElementById('new_qd_so').value = "";
-    document.getElementById('new_qd_ngay').value = "";
-    document.getElementById('new_qd_coquan').value = "";
-    document.getElementById('new_gcn_so').value = "";
-    document.getElementById('new_gcn_ngay').value = "";
-    document.getElementById('new_gcn_coquan').value = "";
-    document.getElementById('new_anphat').value = "";
-});
+                <!-- SECTION: LỊCH SỬ VI PHẠM (ĐẦY ĐỦ THÔNG TIN KỂ CẢ LẦN ĐẦU) -->
+                <div class="bg-white p-4 rounded-xl border border-slate-200 space-y-4">
+                    <div class="flex flex-wrap justify-between items-center gap-2 border-b pb-2">
+                        <div class="flex items-center gap-2">
+                            <h4 class="font-bold text-blue-800 text-sm flex items-center gap-2"><i class="fa-solid fa-clock-rotate-left"></i> Lịch Sử Vi Phạm (Tiền Án)</h4>
+                            <span id="form-tien-an-badge" class="text-xs bg-blue-100 text-blue-800 font-bold px-2.5 py-0.5 rounded-full">Số tiền án: 1</span>
+                        </div>
+                        <button type="button" onclick="addViolationRow()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs px-3 py-1.5 rounded-lg font-medium flex items-center gap-1.5 transition">
+                            <i class="fa-solid fa-plus"></i> Thêm lần vi phạm tiếp theo
+                        </button>
+                    </div>
+                    <div id="violations-container" class="space-y-4"></div>
+                </div>
 
-window.removeAn = function(index) {
-    if(confirm("BẠN CÓ CHẮC MUỐN XÓA LỊCH SỬ LẦN ÁN NÀY?")) {
-        currentViewingItem.LichSuAn.splice(index, 1);
-        saveToLocalCache();
-        renderLichSuAn(currentViewingItem);
-    }
-};
+                <div class="flex justify-end gap-3 pt-4 border-t border-slate-200">
+                    <button type="button" onclick="closeFormModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-5 py-2.5 rounded-xl font-medium transition">Hủy bỏ</button>
+                    <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2.5 rounded-xl font-medium transition flex items-center gap-2"><i class="fa-solid fa-floppy-disk"></i> Lưu dữ liệu</button>
+                </div>
+            </form>
+        </div>
+    </div>
 
-function renderPhoto(photoData) {
-    const container = document.getElementById('photo_container');
-    const deleteBtn = document.getElementById('delete_photo_btn');
-    if (photoData && String(photoData).trim() !== "") {
-        container.innerHTML = `<img src="${photoData}">`;
-        deleteBtn.style.display = 'block';
-    } else {
-        container.innerHTML = `<div class="photo-placeholder">Chưa có ảnh</div>`;
-        deleteBtn.style.display = 'none';
-    }
-}
+    <!-- QR CODE SCANNING MODAL -->
+    <div id="qr-modal" class="fixed inset-0 bg-black/85 z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl flex flex-col items-center">
+            <div class="w-full flex justify-between items-center mb-4">
+                <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2"><i class="fa-solid fa-qrcode text-purple-600"></i> Quét Mã QR Căn Cước</h3>
+                <button onclick="closeQRScanModal()" class="text-slate-400 hover:text-slate-700 text-xl"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            
+            <div id="qr-reader" class="w-full rounded-xl overflow-hidden bg-slate-900 aspect-square flex items-center justify-center"></div>
+            
+            <div class="w-full mt-4 space-y-2">
+                <div class="text-center text-xs text-slate-500">Hướng camera về mã QR trên thẻ Căn cước công dân gắn chip để quét tự động.</div>
+                
+                <label class="w-full bg-purple-600 hover:bg-purple-700 text-white font-medium py-2.5 px-4 rounded-xl text-center cursor-pointer block transition text-sm">
+                    <i class="fa-solid fa-image"></i> Tải ảnh chứa mã QR lên
+                    <input type="file" accept="image/*" class="hidden" onchange="scanQRFromFile(event)">
+                </label>
+                
+                <button type="button" onclick="closeQRScanModal()" class="w-full bg-slate-200 hover:bg-slate-300 text-slate-700 font-medium py-2.5 rounded-xl transition text-sm">Đóng</button>
+            </div>
+        </div>
+    </div>
 
-document.getElementById('delete_photo_btn').addEventListener('click', function() {
-    if (confirm("Xóa ảnh của đối tượng này?")) {
-        if (currentViewingItem) {
-            currentViewingItem['Ảnh'] = "";
-            saveToLocalCache();
-        }
-        renderPhoto("");
-    }
-});
+    <!-- CHANGE PASSWORD MODAL -->
+    <div id="change-password-modal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
+            <div class="text-center mb-5">
+                <div class="bg-blue-100 text-blue-600 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-3 text-2xl">
+                    <i class="fa-solid fa-key"></i>
+                </div>
+                <h3 class="text-xl font-bold text-slate-900">Đổi Mật Khẩu Hệ Thống</h3>
+                <p class="text-sm text-slate-500 mt-1">Cập nhật mật khẩu bảo mật cho tài khoản truy cập</p>
+            </div>
+            <form onsubmit="submitChangePassword(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Mật khẩu hiện tại</label>
+                    <input type="password" id="old-password" required placeholder="Nhập mật khẩu cũ..." class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Mật khẩu mới</label>
+                    <input type="password" id="new-password" required placeholder="Nhập mật khẩu mới..." class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Xác nhận mật khẩu mới</label>
+                    <input type="password" id="confirm-password" required placeholder="Nhập lại mật khẩu mới..." class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                </div>
+                <div id="change-pwd-error" class="text-red-500 text-xs hidden"></div>
+                <div class="flex gap-3 pt-2">
+                    <button type="button" onclick="closeChangePasswordModal()" class="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-700 py-2.5 rounded-xl font-medium transition">Hủy bỏ</button>
+                    <button type="submit" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-2.5 rounded-xl font-medium transition">Xác nhận đổi</button>
+                </div>
+            </form>
+        </div>
+    </div>
 
-document.getElementById('form_hoten').addEventListener('input', function() { if (!isAddingNewMode && currentViewingItem) { currentViewingItem['Họ tên'] = this.value; saveToLocalCache(); } });
-document.getElementById('form_namsinh').addEventListener('input', function() { if (!isAddingNewMode && currentViewingItem) { currentViewingItem['Năm sinh'] = this.value; saveToLocalCache(); } });
-document.getElementById('form_gioitinh').addEventListener('input', function() { if (!isAddingNewMode && currentViewingItem) { currentViewingItem['Giới tính'] = this.value; saveToLocalCache(); } });
-document.getElementById('form_thuongtru').addEventListener('input', function() { if (!isAddingNewMode && currentViewingItem) { currentViewingItem['Thường trú'] = this.value; saveToLocalCache(); } });
+    <!-- CAMERA CAPTURE MODAL -->
+    <div id="camera-modal" class="fixed inset-0 bg-black/80 z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-2xl flex flex-col items-center">
+            <h3 class="text-lg font-bold text-slate-900 mb-3 flex items-center gap-2"><i class="fa-solid fa-camera text-blue-600"></i> Chụp ảnh trực tiếp</h3>
+            <div class="relative w-full bg-black rounded-xl overflow-hidden aspect-[4/3] flex items-center justify-center">
+                <video id="camera-video" autoplay playsinline class="w-full h-full object-cover"></video>
+                <canvas id="camera-canvas" class="hidden"></canvas>
+            </div>
+            <div class="flex gap-3 mt-4 w-full">
+                <button type="button" onclick="capturePhoto()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-medium py-2.5 rounded-xl transition flex items-center justify-center gap-2"><i class="fa-solid fa-camera-retro"></i> Chụp ảnh</button>
+                <button type="button" onclick="closeCameraModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-5 font-medium py-2.5 rounded-xl transition">Đóng</button>
+            </div>
+        </div>
+    </div>
 
-for (let id in fieldMapping) {
-    let el = document.getElementById(id);
-    if(el) {
-        el.addEventListener('input', function() {
-            if (!isAddingNewMode && currentViewingItem) {
-                let excelKey = fieldMapping[this.id][0];
-                currentViewingItem[excelKey] = this.value;
-                saveToLocalCache();
+    <!-- EXCEL IMPORT CONFIRM MODAL -->
+    <div id="import-modal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
+            <div class="text-center mb-5">
+                <div class="bg-emerald-100 text-emerald-600 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-3 text-2xl"><i class="fa-solid fa-file-excel"></i></div>
+                <h3 class="text-xl font-bold text-slate-900">Xác Nhận Nhập Excel</h3>
+                <p id="import-info-text" class="text-sm text-slate-600 mt-2">Đã đọc thành công file Excel.</p>
+            </div>
+            <div class="space-y-3">
+                <button onclick="processExcelImport('override')" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-medium py-2.5 rounded-xl transition">Ghi đè toàn bộ dữ liệu</button>
+                <button onclick="processExcelImport('append')" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 rounded-xl transition">Thêm tiếp vào dữ liệu</button>
+                <button onclick="closeImportModal()" class="w-full bg-slate-200 hover:bg-slate-300 text-slate-700 font-medium py-2.5 rounded-xl transition">Hủy bỏ</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- CONFIRM DELETE ALL MODAL -->
+    <div id="clear-all-modal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
+            <div class="text-center mb-5">
+                <div class="bg-red-100 text-red-600 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-3 text-2xl"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                <h3 class="text-xl font-bold text-slate-900">CẢNH BÁO XÓA TOÀN BỘ</h3>
+                <p class="text-sm text-slate-600 mt-2">Bạn có chắc chắn muốn xóa toàn bộ dữ liệu đối tượng không?</p>
+            </div>
+            <div class="space-y-3">
+                <button onclick="proceedClearAll()" class="w-full bg-red-600 hover:bg-red-700 text-white font-medium py-2.5 rounded-xl transition">Xác nhận xóa</button>
+                <button onclick="closeClearAllModal()" class="w-full bg-slate-200 hover:bg-slate-300 text-slate-700 font-medium py-2.5 rounded-xl transition">Hủy bỏ</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-900/90 text-white px-5 py-3 rounded-xl shadow-2xl z-50 hidden text-sm font-medium flex items-center gap-2">
+        <i id="toast-icon" class="fa-solid fa-circle-check text-emerald-400"></i>
+        <span id="toast-message">Thành công!</span>
+    </div>
+
+    <!-- JAVASCRIPT -->
+    <script>
+        const columnsSchema = [
+            'TT', 'Họ tên', 'Tên khác', 'Ngày sinh', 'Giới tính', 'Quê quán', 'Dân tộc', 'Tôn giáo', 
+            'Căn cước', 'Ngày cấp CC', 'Số ĐTDĐ', 'Thường trú', 'Nơi cư trú', 'TDP', 
+            'Tiền án', 'Tiền sự', 'Nghề nghiệp', 'Sử dụng ma tuý loại', 'Năm bắt đầu sử dụng', 
+            'Tên Cha', 'Tên Mẹ', 'Ghi chú'
+        ];
+
+        const categoryLabels = {
+            'all': 'Tất cả đối tượng',
+            'caitao': 'Cải tạo không giam giữ',
+            'thathuoc': 'Tha tù trước thời hạn có điều kiện',
+            'hoan': 'Hoãn chấp hành án phạt tù',
+            'camdi': 'Cấm đi khỏi nơi cư trú',
+            'chap_hanh_xong': 'Chấp hành xong hình phạt tù',
+            'an_treo': 'Tù cho hưởng án treo',
+            'truy_na': 'Đối tượng truy nã',
+            'truong_giao_duong': 'Trường giáo dưỡng về',
+            'sau_cai_nghien': 'Quản lý sau cai nghiện',
+            'ma_tuy': 'Đối tượng sử dụng ma túy'
+        };
+
+        const defaultData = [
+            {
+                'TT': 1, 'Họ tên': 'Nguyễn Đức Vượng', 'Ngày sinh': '15/05/1979', 'Giới tính': 'Nam', 
+                'Quê quán': 'Hà Nội', 'Căn cước': '066085008604', 'Số ĐTDĐ': '0947749911', 'Thường trú': '06 Nguyễn Siêu, Hoàn Kiếm, Hà Nội', 
+                'Nơi cư trú': '06 Nguyễn Siêu', 'TDP': 'TDP số 1',
+                'Tiền án': '01 tiền án', 'Tiền sự': 'Không', 'Tên Cha': 'Nguyễn Văn A', 'Tên Mẹ': 'Trần Thị B', 'photo': '',
+                'violations': [
+                    {
+                        'Bản án số': '12/2024/HS-ST',
+                        'Ngày ký bản án': '12/11/2025',
+                        'TAND ký BA': 'TAND Quận Hoàn Kiếm',
+                        'Quyết định thi hành án số': '01/QĐ-THA',
+                        'Ngày ký Quyết định THA': '20/11/2025',
+                        'TAND ký QĐ THA': 'TAND Quận Hoàn Kiếm',
+                        'Tội danh': 'Cố ý gây thương tích',
+                        'Án phạt': '04 năm tù',
+                        'Án phạt thử thách': '04 năm',
+                        'Hình phạt chính': 'Tù cho hưởng án treo',
+                        'Ngày bắt đầu chấp hành': '25/12/2026',
+                        'Ngày chấp hành xong': '25/12/2028'
+                    }
+                ]
+            },
+            {
+                'TT': 2, 'Họ tên': 'Phạm Văn Thưởng', 'Ngày sinh': '20/08/1994', 'Giới tính': 'Nam', 
+                'Quê quán': 'Ninh Bình', 'Căn cước': '037094009452', 'Số ĐTDĐ': '0965626020', 'Thường trú': '228 Lê Hồng Phong, TP Ninh Bình', 
+                'Nơi cư trú': '228 Lê Hồng Phong', 'TDP': 'TDP số 3',
+                'Tiền án': '01 tiền án', 'Tiền sự': 'Không', 'Tên Cha': 'Phạm Văn C', 'Tên Mẹ': 'Lê Thị D', 'photo': '',
+                'violations': [
+                    {
+                        'Bản án số': '05/2025/HS-ST',
+                        'Ngày ký bản án': '12/11/2025',
+                        'TAND ký BA': 'TAND TP Ninh Bình',
+                        'Quyết định thi hành án số': '02/QĐ-THA',
+                        'Ngày ký Quyết định THA': '15/11/2025',
+                        'TAND ký QĐ THA': 'TAND TP Ninh Bình',
+                        'Tội danh': 'Chống người thi hành công vụ',
+                        'Án phạt': '02 năm tù',
+                        'Án phạt thử thách': '',
+                        'Hình phạt chính': 'Chấp hành xong hình phạt tù',
+                        'Ngày bắt đầu chấp hành': '20/11/2023',
+                        'Ngày chấp hành xong': '20/11/2025'
+                    }
+                ]
             }
-        });
-    }
-}
+        ];
 
-document.getElementById('back_btn').addEventListener('click', function() {
-    document.getElementById('detail_form').style.display = 'none';
-    document.getElementById('results_list').style.display = 'block';
-    currentViewingItem = null;
-    isAddingNewMode = false;
-    renderNameList(globalExcelData);
-});
+        let objectsData = [];
+        let filteredData = [];
+        let currentCategoryFilter = 'all';
+        let currentCrimeFilter = '';
+        let filterConHanQuanLy = false;
+        let currentDetailIndex = -1;
+        let tempImportedData = [];
+        let mediaStream = null;
+        let html5QrCode = null;
 
-function handleSearch() {
-    const keyword = document.getElementById('search_input').value.toLowerCase().trim();
-    if (keyword === "") { renderNameList(globalExcelData); return; }
-    const filtered = globalExcelData.filter(row => {
-        return String(getColumnValue(row, ['Họ tên', 'Họ và tên'])).toLowerCase().includes(keyword) || 
-               String(getColumnValue(row, ['Tên khác'])).toLowerCase().includes(keyword) || 
-               String(getColumnValue(row, ['Tội danh'])).toLowerCase().includes(keyword) ||
-               String(getColumnValue(row, ['Số CCCD', 'CCCD'])).toLowerCase().includes(keyword) ||
-               String(getColumnValue(row, ['TDP', 'Tổ dân phố'])).toLowerCase().includes(keyword);
-    });
-    renderNameList(filtered);
-}
-document.getElementById('search_btn').addEventListener('click', handleSearch);
-
-const cameraModal = document.getElementById('camera_modal');
-const cameraVideo = document.getElementById('camera_video');
-
-document.getElementById('open_camera_btn').addEventListener('click', function() {
-    cameraModal.style.display = 'flex';
-    navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } })
-    .then(stream => { cameraStream = stream; cameraVideo.srcObject = stream; })
-    .catch(() => alert("Không thể khởi động Camera!"));
-});
-
-document.getElementById('camera_close_btn').addEventListener('click', closeCameraModal);
-function closeCameraModal() {
-    if (cameraStream) { cameraStream.getTracks().forEach(track => track.stop()); cameraStream = null; }
-    cameraModal.style.display = 'none';
-}
-
-document.getElementById('camera_capture_btn').addEventListener('click', function() {
-    const canvas = document.createElement('canvas');
-    canvas.width = cameraVideo.videoWidth;
-    canvas.height = cameraVideo.videoHeight;
-    const ctx = canvas.getContext('2d');
-    ctx.drawImage(cameraVideo, 0, 0);
-    const photoBase64 = canvas.toDataURL('image/jpeg', 0.8);
-    
-    if (currentViewingItem) { currentViewingItem['Ảnh'] = photoBase64; saveToLocalCache(); }
-    renderPhoto(photoBase64);
-    closeCameraModal();
-});
-
-function dinhDangNgayThang(chuoiNgay) {
-    if (!chuoiNgay) return "";
-    let s = chuoiNgay.trim();
-    if (s.length === 8 && !isNaN(s)) {
-        return s.substring(0, 2) + "/" + s.substring(2, 4) + "/" + s.substring(4, 8);
-    }
-    return s;
-}
-
-document.getElementById('open_qr_modal_btn').addEventListener('click', function() {
-    document.getElementById('qr_modal').style.display = 'flex';
-    html5QrCodeScanner = new Html5Qrcode("qr_reader_view");
-    
-    const qrConfig = { fps: 30, qrbox: { width: 250, height: 250 } };
-
-    html5QrCodeScanner.start(
-        { facingMode: "environment" },
-        qrConfig,
-        onScanQrSuccess,
-        undefined
-    ).catch(err => {
-        console.warn("Không bật được camera sau, chuyển sang camera mặc định:", err);
-        html5QrCodeScanner.start(
-            { facingMode: "user" },
-            qrConfig,
-            onScanQrSuccess,
-            undefined
-        ).catch(e => {
-            console.error("Lỗi khởi động camera quét QR:", e);
-        });
-    });
-});
-
-document.getElementById('qr_file_input').addEventListener('change', function(e) {
-    if (e.target.files.length === 0) return;
-    const imageFile = e.target.files[0];
-    
-    if (!html5QrCodeScanner) {
-        html5QrCodeScanner = new Html5Qrcode("qr_reader_view");
-    }
-
-    html5QrCodeScanner.scanFile(imageFile, true)
-    .then(decodedText => {
-        onScanQrSuccess(decodedText);
-    })
-    .catch(err => {
-        alert("Không tìm thấy mã QR hợp lệ trong ảnh này. Vui lòng chọn ảnh chụp rõ góc chứa mã QR của CCCD!");
-        console.error("Lỗi scan file:", err);
-    });
-});
-
-function stopQrScanner() {
-    if (html5QrCodeScanner) {
-        html5QrCodeScanner.stop().then(() => {
-            html5QrCodeScanner.clear();
-            document.getElementById('qr_modal').style.display = 'none';
-            document.getElementById('qr_file_input').value = "";
-        }).catch(() => { 
-            document.getElementById('qr_modal').style.display = 'none'; 
-            document.getElementById('qr_file_input').value = "";
-        });
-    } else {
-        document.getElementById('qr_modal').style.display = 'none';
-        document.getElementById('qr_file_input').value = "";
-    }
-}
-document.getElementById('qr_close_btn').addEventListener('click', stopQrScanner);
-
-function onScanQrSuccess(decodedText) {
-    stopQrScanner();
-    const parts = decodedText.split('|');
-    
-    let scannedObj = {
-        'Số CCCD': parts[0] || "",
-        'Số CMND cũ': parts[1] || "",
-        'Họ tên': parts[2] || "",
-        'Năm sinh': dinhDangNgayThang(parts[3]),
-        'Giới tính': parts[4] || "",
-        'Thường trú': parts[5] || "",
-        'Ngày cấp': dinhDangNgayThang(parts[6]),
-        'LichSuAn': []
-    };
-
-    const targetCCCD = scannedObj['Số CCCD'];
-    const targetName = scannedObj['Họ tên'].toLowerCase().trim();
-
-    let matchedItems = globalExcelData.filter(item => {
-        let cccdMatch = targetCCCD && getColumnValue(item, ['Số CCCD', 'CCCD']) && getColumnValue(item, ['Số CCCD', 'CCCD']) === targetCCCD;
-        let nameMatch = targetName !== "" && getColumnValue(item, ['Họ tên', 'Họ và tên']).toLowerCase().trim() === targetName;
-        let dobMatch = scannedObj['Năm sinh'] && getColumnValue(item, ['Năm sinh', 'Nam sinh']) && getColumnValue(item, ['Năm sinh', 'Nam sinh']) === scannedObj['Năm sinh'];
-        return cccdMatch || (nameMatch && dobMatch);
-    });
-
-    if (matchedItems.length > 0) {
-        let newestItem = { ...matchedItems[0] };
-        showDetailForm(newestItem, false);
-        alert("⚠️ Phát hiện đối tượng đã có dữ liệu trong hệ thống!");
-    } else {
-        showDetailForm(scannedObj, true);
-    }
-}
-
-document.getElementById('submit_new_person_btn').addEventListener('click', function() {
-    let newPerson = {};
-    newPerson['Họ tên'] = document.getElementById('form_hoten').value;
-    newPerson['Năm sinh'] = document.getElementById('form_namsinh').value;
-    newPerson['Giới tính'] = document.getElementById('form_gioitinh').value;
-    newPerson['Thường trú'] = document.getElementById('form_thuongtru').value;
-    newPerson.LichSuAn = currentViewingItem ? currentViewingItem.LichSuAn : [];
-    
-    if (currentViewingItem && getColumnValue(currentViewingItem, ['Số CCCD', 'CCCD'])) {
-        newPerson['Số CCCD'] = getColumnValue(currentViewingItem, ['Số CCCD', 'CCCD']);
-    }
-
-    for (let id in fieldMapping) {
-        let excelKey = fieldMapping[id][0];
-        let el = document.getElementById(id);
-        if(el) newPerson[excelKey] = el.value;
-    }
-
-    if (currentViewingItem && getColumnValue(currentViewingItem, ['Ảnh', 'Anh'])) {
-        newPerson['Ảnh'] = getColumnValue(currentViewingItem, ['Ảnh', 'Anh']);
-    }
-
-    if (currentViewingItem && currentViewingItem['FileScanGCN']) {
-        newPerson['FileScanGCN'] = currentViewingItem['FileScanGCN'];
-        newPerson['FileScanGCN_Name'] = currentViewingItem['FileScanGCN_Name'];
-    }
-
-    globalExcelData.unshift(newPerson);
-    saveToLocalCache();
-    alert("Thêm đối tượng mới thành công!");
-    
-    isAddingNewMode = false;
-    currentViewingItem = newPerson;
-    document.getElementById('action_save_container').style.display = 'none';
-    document.getElementById('form_title_mode').textContent = "PHIẾU THÔNG TIN CHI TIẾT ĐỐI TƯỢNG";
-    document.getElementById('delete_person_btn').style.display = 'inline-block';
-});
-
-document.getElementById('export_excel_btn').addEventListener('click', function() {
-    if (globalExcelData.length === 0) { alert("Chưa có dữ liệu!"); return; }
-    
-    const exportData = globalExcelData.map(item => {
-        let clone = {...item};
-        if(clone.LichSuAn && Array.isArray(clone.LichSuAn)) {
-            clone['Lịch sử tiền án chi tiết'] = clone.LichSuAn.map((a, i) => 
-                `[Lần ${i+1}] - Bản án số: ${a.BA_So}, Ngày: ${a.BA_Ngay}, CQ: ${a.BA_CoQuan} | QĐ THA số: ${a.QD_So}, Ngày: ${a.QD_Ngay}, CQ: ${a.QD_CoQuan} | GCN CHX số: ${a.GCN_So}, Ngày: ${a.GCN_Ngay}, CQ: ${a.GCN_CoQuan} | Án phạt: ${a.AnPhat}`
-            ).join(" || ");
+        function getSystemPassword() {
+            return localStorage.getItem('system_password') || 'Dancu@123';
         }
-        delete clone.LichSuAn;
-        delete clone.FileScanGCN;
-        return clone;
-    });
 
-    const worksheet = XLSX.utils.json_to_sheet(exportData);
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, "HoSoChiTiet");
-    XLSX.writeFile(workbook, "Ho_So_Chuyen_Nganh_Export.xlsx");
-});
-</script>
+        window.onload = function() {
+            if (sessionStorage.getItem('isLoggedIn') === 'true') {
+                document.getElementById('auth-modal').classList.add('hidden');
+                document.getElementById('app-container').classList.remove('hidden');
+                loadData();
+            }
+        };
+
+        function autofillAndLogin() {
+            const pwd = document.getElementById('password-input').value;
+            if (pwd === getSystemPassword()) {
+                sessionStorage.setItem('isLoggedIn', 'true');
+                document.getElementById('auth-modal').classList.add('hidden');
+                document.getElementById('app-container').classList.remove('hidden');
+                loadData();
+                showToast('Đăng nhập thành công!', 'success');
+            } else {
+                document.getElementById('auth-error').classList.remove('hidden');
+            }
+        }
+
+        function openChangePasswordModal() {
+            toggleMenu();
+            document.getElementById('old-password').value = '';
+            document.getElementById('new-password').value = '';
+            document.getElementById('confirm-password').value = '';
+            document.getElementById('change-pwd-error').classList.add('hidden');
+            document.getElementById('change-password-modal').classList.remove('hidden');
+        }
+
+        function closeChangePasswordModal() {
+            document.getElementById('change-password-modal').classList.add('hidden');
+        }
+
+        function submitChangePassword(e) {
+            e.preventDefault();
+            const oldPwd = document.getElementById('old-password').value;
+            const newPwd = document.getElementById('new-password').value;
+            const confirmPwd = document.getElementById('confirm-password').value;
+            const errorDiv = document.getElementById('change-pwd-error');
+
+            if (oldPwd !== getSystemPassword()) {
+                errorDiv.innerText = 'Mật khẩu hiện tại không chính xác.';
+                errorDiv.classList.remove('hidden');
+                return;
+            }
+            if (newPwd.length < 6) {
+                errorDiv.innerText = 'Mật khẩu mới phải có ít nhất 6 ký tự.';
+                errorDiv.classList.remove('hidden');
+                return;
+            }
+            if (newPwd !== confirmPwd) {
+                errorDiv.innerText = 'Xác nhận mật khẩu mới không khớp.';
+                errorDiv.classList.remove('hidden');
+                return;
+            }
+
+            localStorage.setItem('system_password', newPwd);
+            closeChangePasswordModal();
+            showToast('Đổi mật khẩu thành công!', 'success');
+        }
+
+        function loadData() {
+            try {
+                const stored = localStorage.getItem('quan_ly_doi_tuong_data');
+                if (stored) {
+                    objectsData = JSON.parse(stored);
+                } else {
+                    objectsData = defaultData;
+                    saveDataToStorage();
+                }
+            } catch (err) {
+                objectsData = defaultData;
+            }
+            updateStatistics();
+            applyFilters();
+        }
+
+        function saveDataToStorage() {
+            try {
+                localStorage.setItem('quan_ly_doi_tuong_data', JSON.stringify(objectsData));
+            } catch (err) {}
+        }
+
+        function normalizeText(str) {
+            if (!str) return '';
+            return str.toString().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D');
+        }
+
+        function pad2(n) {
+            return String(n).padStart(2, '0');
+        }
+
+        function isValidDMY(d, m, y) {
+            const day = parseInt(d, 10);
+            const month = parseInt(m, 10);
+            const year = parseInt(y, 10);
+            if (year < 1900 || year > 2100 || month < 1 || month > 12 || day < 1 || day > 31) return false;
+            const check = new Date(year, month - 1, day);
+            return check.getFullYear() === year && check.getMonth() === month - 1 && check.getDate() === day;
+        }
+
+        function formatDateString(val) {
+            if (val === undefined || val === null || val === '') return '';
+
+            if (val instanceof Date && !isNaN(val.getTime())) {
+                return `${pad2(val.getDate())}/${pad2(val.getMonth() + 1)}/${val.getFullYear()}`;
+            }
+
+            if (typeof val === 'number' && !isNaN(val)) {
+                const excelEpochLocal = new Date(1899, 11, 30);
+                const wholeDays = Math.floor(val);
+                const date = new Date(excelEpochLocal.getFullYear(), excelEpochLocal.getMonth(), excelEpochLocal.getDate() + wholeDays);
+                if (!isNaN(date.getTime()) && date.getFullYear() >= 1900 && date.getFullYear() <= 2100) {
+                    return `${pad2(date.getDate())}/${pad2(date.getMonth() + 1)}/${date.getFullYear()}`;
+                }
+                return String(val);
+            }
+
+            let str = val.toString().trim();
+            if (!str) return '';
+
+            const datePartMatch = str.match(/^(\d{4}[-\/]\d{1,2}[-\/]\d{1,2}|\d{1,2}[-\/]\d{1,2}[-\/]\d{4})/);
+            if (datePartMatch) {
+                str = datePartMatch[1];
+            }
+
+            const ymdMatch = str.match(/^(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})$/);
+            if (ymdMatch) {
+                const y = ymdMatch[1];
+                const m = ymdMatch[2];
+                const d = ymdMatch[3];
+                if (isValidDMY(d, m, y)) {
+                    return `${pad2(d)}/${pad2(m)}/${y}`;
+                }
+            }
+
+            const dmyMatch = str.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/);
+            if (dmyMatch) {
+                const d = dmyMatch[1];
+                const m = dmyMatch[2];
+                const y = dmyMatch[3];
+                if (isValidDMY(d, m, y)) {
+                    return `${pad2(d)}/${pad2(m)}/${y}`;
+                }
+            }
+
+            const compactMatch = str.match(/^(\d{2})(\d{2})(\d{4})$/);
+            if (compactMatch) {
+                const d = compactMatch[1];
+                const m = compactMatch[2];
+                const y = compactMatch[3];
+                if (isValidDMY(d, m, y)) {
+                    return `${pad2(d)}/${pad2(m)}/${y}`;
+                }
+            }
+
+            return str;
+        }
+
+        function parseDMYToDate(dateStr) {
+            const formatted = formatDateString(dateStr);
+            const m = formatted.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+            if (!m) return null;
+            const d = new Date(parseInt(m[3], 10), parseInt(m[2], 10) - 1, parseInt(m[1], 10));
+            return isNaN(d.getTime()) ? null : d;
+        }
+
+        // Kiểm tra đối tượng còn hạn quản lý tính đến ngày hiện tại
+        function getManagementExpiryDate(obj) {
+            let latestDate = null;
+            if (obj['violations'] && Array.isArray(obj['violations'])) {
+                obj['violations'].forEach(v => {
+                    const endStr = v['Ngày chấp hành xong'] || v['Ngày CHA xong'] || '';
+                    const dt = parseDMYToDate(endStr);
+                    if (dt && (!latestDate || dt > latestDate)) {
+                        latestDate = dt;
+                    }
+                });
+            }
+            if (!latestDate) {
+                const legacyEnd = getProp(obj, ['Ngày chấp hành xong', 'Ngày CHA xong']);
+                latestDate = parseDMYToDate(legacyEnd);
+            }
+            return latestDate;
+        }
+
+        function isConHanQuanLy(obj) {
+            const expiry = getManagementExpiryDate(obj);
+            if (!expiry) return false;
+            const now = new Date();
+            const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            return expiry >= todayStart;
+        }
+
+        function attachDateAutoFormatListeners() {
+            const dateInputs = document.querySelectorAll('#object-form input[data-is-date="true"]');
+            dateInputs.forEach(inp => {
+                inp.addEventListener('blur', function() {
+                    if (this.value.trim()) {
+                        this.value = formatDateString(this.value);
+                    }
+                });
+            });
+        }
+
+        function formatCANCUOC(val) {
+            if (!val && val !== 0) return '';
+            let str = val.toString().trim();
+            if (/^\d{11}$/.test(str)) {
+                return '0' + str;
+            }
+            return str;
+        }
+
+        function getProp(obj, keyList) {
+            if (!obj) return '';
+            for (let k of keyList) {
+                for (let key in obj) {
+                    if (key.trim().toLowerCase() === k.trim().toLowerCase()) {
+                        if (obj[key] !== undefined && obj[key] !== null && obj[key] !== '') {
+                            return obj[key];
+                        }
+                    }
+                }
+            }
+            for (let k of keyList) {
+                for (let key in obj) {
+                    if (key.trim().toLowerCase().includes(k.trim().toLowerCase())) {
+                        if (obj[key] !== undefined && obj[key] !== null && obj[key] !== '') {
+                            return obj[key];
+                        }
+                    }
+                }
+            }
+            return '';
+        }
+
+        function calculateTienAn(obj) {
+            let count = 0;
+            if (obj['violations'] && Array.isArray(obj['violations'])) {
+                count = obj['violations'].length;
+            }
+            if (count > 0) {
+                return `${String(count).padStart(2, '0')} tiền án`;
+            }
+            return getProp(obj, ['Tiền án']) || '0';
+        }
+
+        function getLatestHinhPhatChinh(obj) {
+            if (obj['violations'] && Array.isArray(obj['violations']) && obj['violations'].length > 0) {
+                for (let i = obj['violations'].length - 1; i >= 0; i--) {
+                    if (obj['violations'][i]['Hình phạt chính']) {
+                        return obj['violations'][i]['Hình phạt chính'];
+                    }
+                }
+            }
+            return getProp(obj, ['Hình phạt chính']) || '';
+        }
+
+        function getObjectCrime(obj) {
+            if (obj['violations'] && Array.isArray(obj['violations']) && obj['violations'].length > 0) {
+                for (let i = obj['violations'].length - 1; i >= 0; i--) {
+                    const crime = (obj['violations'][i]['Tội danh'] || '').trim();
+                    if (crime) return crime;
+                }
+            }
+            const directCrime = (getProp(obj, ['Tội danh']) || '').trim();
+            if (directCrime) return directCrime;
+            if (getObjectCategory(obj) === 'ma_tuy') {
+                const maTuyLoai = (getProp(obj, ['Sử dụng ma tuý loại']) || '').trim();
+                return maTuyLoai ? `Sử dụng ma túy (${maTuyLoai})` : 'Sử dụng ma túy';
+            }
+            return 'Chưa xác định tội danh';
+        }
+
+        function getObjectCategory(obj) {
+            let hp = normalizeText(getLatestHinhPhatChinh(obj));
+            let matuy = normalizeText(getProp(obj, ['Sử dụng ma tuý loại']) || '');
+
+            if (hp.includes('cai tao') && hp.includes('giam giu')) return 'caitao';
+            if (hp.includes('tha tu') && hp.includes('dieu kien')) return 'thathuoc';
+            if (hp.includes('hoan') && hp.includes('phat tu')) return 'hoan';
+            if (hp.includes('cam di khoi')) return 'camdi';
+            if (hp.includes('chap hanh xong') && hp.includes('phat tu')) return 'chap_hanh_xong';
+            if (hp.includes('an treo')) return 'an_treo';
+            if (hp.includes('truy na')) return 'truy_na';
+            if (hp.includes('truong giao duong')) return 'truong_giao_duong';
+            if (hp.includes('sau cai nghien')) return 'sau_cai_nghien';
+            if (hp.includes('ma tuy') || (matuy && matuy !== 'khong' && matuy !== 'không')) return 'ma_tuy';
+
+            return 'other';
+        }
+
+        function toggleConHanQuanLy() {
+            filterConHanQuanLy = !filterConHanQuanLy;
+            const btn = document.getElementById('btn-con-han-quan-ly');
+            const badge = document.getElementById('active-conhan-badge');
+            if (filterConHanQuanLy) {
+                btn.classList.remove('bg-amber-100', 'text-amber-900', 'border-amber-300');
+                btn.classList.add('bg-emerald-600', 'text-white', 'border-emerald-700', 'ring-2', 'ring-emerald-400');
+                badge.classList.remove('hidden');
+            } else {
+                btn.classList.add('bg-amber-100', 'text-amber-900', 'border-amber-300');
+                btn.classList.remove('bg-emerald-600', 'text-white', 'border-emerald-700', 'ring-2', 'ring-emerald-400');
+                badge.classList.add('hidden');
+            }
+            updateResetButtonVisibility();
+            applyFilters();
+        }
+
+        function setCategoryFilter(category) {
+            if (currentCategoryFilter === category && category !== 'all') {
+                currentCategoryFilter = 'all';
+            } else {
+                currentCategoryFilter = category;
+            }
+            currentCrimeFilter = '';
+
+            const selectEl = document.getElementById('crime-category-select');
+            if (selectEl) selectEl.value = currentCategoryFilter;
+
+            const allCards = document.querySelectorAll('.stat-card');
+            allCards.forEach(card => {
+                card.classList.remove('active-filter', 'ring-2', 'ring-blue-600', 'ring-cyan-600', 'ring-indigo-600', 'ring-purple-600', 'ring-rose-600', 'ring-emerald-600', 'ring-sky-600', 'ring-red-600', 'ring-amber-500', 'ring-teal-600', 'ring-orange-500');
+            });
+
+            const ringColors = {
+                'all': 'ring-blue-600',
+                'caitao': 'ring-cyan-600',
+                'thathuoc': 'ring-indigo-600',
+                'hoan': 'ring-purple-600',
+                'camdi': 'ring-rose-600',
+                'chap_hanh_xong': 'ring-emerald-600',
+                'an_treo': 'ring-sky-600',
+                'truy_na': 'ring-red-600',
+                'truong_giao_duong': 'ring-amber-500',
+                'sau_cai_nghien': 'ring-teal-600',
+                'ma_tuy': 'ring-orange-500'
+            };
+
+            const activeCard = document.getElementById(`card-filter-${currentCategoryFilter}`);
+            if (activeCard) {
+                activeCard.classList.add('active-filter', 'ring-2', ringColors[currentCategoryFilter] || 'ring-blue-600');
+            }
+
+            const badge = document.getElementById('active-category-badge');
+            const badgeLabel = document.getElementById('active-category-label');
+
+            if (currentCategoryFilter === 'all') {
+                badge.classList.add('hidden');
+            } else {
+                badge.classList.remove('hidden');
+                badgeLabel.innerText = categoryLabels[currentCategoryFilter] || '';
+            }
+
+            renderCrimeBreakdown();
+            updateResetButtonVisibility();
+            applyFilters();
+        }
+
+        function setCrimeFilter(crimeName) {
+            if (currentCrimeFilter === crimeName) {
+                currentCrimeFilter = '';
+            } else {
+                currentCrimeFilter = crimeName;
+            }
+            const crimeBadge = document.getElementById('active-crime-badge');
+            const crimeLabel = document.getElementById('active-crime-label');
+            const clearBtn = document.getElementById('clear-crime-filter-btn');
+
+            if (currentCrimeFilter) {
+                crimeBadge.classList.remove('hidden');
+                crimeLabel.innerText = `Tội danh: ${currentCrimeFilter}`;
+                clearBtn.classList.remove('hidden');
+            } else {
+                crimeBadge.classList.add('hidden');
+                clearBtn.classList.add('hidden');
+            }
+
+            renderCrimeBreakdown();
+            updateResetButtonVisibility();
+            applyFilters();
+        }
+
+        function clearCrimeFilter() {
+            currentCrimeFilter = '';
+            document.getElementById('active-crime-badge').classList.add('hidden');
+            document.getElementById('clear-crime-filter-btn').classList.add('hidden');
+            renderCrimeBreakdown();
+            updateResetButtonVisibility();
+            applyFilters();
+        }
+
+        function resetAllFilters() {
+            currentCategoryFilter = 'all';
+            currentCrimeFilter = '';
+            filterConHanQuanLy = false;
+
+            const selectEl = document.getElementById('crime-category-select');
+            if (selectEl) selectEl.value = 'all';
+
+            const btnConHan = document.getElementById('btn-con-han-quan-ly');
+            btnConHan.classList.add('bg-amber-100', 'text-amber-900', 'border-amber-300');
+            btnConHan.classList.remove('bg-emerald-600', 'text-white', 'border-emerald-700', 'ring-2', 'ring-emerald-400');
+
+            document.getElementById('active-category-badge').classList.add('hidden');
+            document.getElementById('active-crime-badge').classList.add('hidden');
+            document.getElementById('active-conhan-badge').classList.add('hidden');
+            document.getElementById('clear-crime-filter-btn').classList.add('hidden');
+            document.getElementById('search-input').value = '';
+
+            const allCards = document.querySelectorAll('.stat-card');
+            allCards.forEach(card => {
+                card.classList.remove('active-filter', 'ring-2', 'ring-blue-600', 'ring-cyan-600', 'ring-indigo-600', 'ring-purple-600', 'ring-rose-600', 'ring-emerald-600', 'ring-sky-600', 'ring-red-600', 'ring-amber-500', 'ring-teal-600', 'ring-orange-500');
+            });
+            const allCard = document.getElementById('card-filter-all');
+            if (allCard) allCard.classList.add('active-filter', 'ring-2', 'ring-blue-600');
+
+            renderCrimeBreakdown();
+            updateResetButtonVisibility();
+            applyFilters();
+        }
+
+        function updateResetButtonVisibility() {
+            const resetBtn = document.getElementById('reset-category-btn');
+            const hasAnyFilter = currentCategoryFilter !== 'all' || Boolean(currentCrimeFilter) || filterConHanQuanLy || Boolean(document.getElementById('search-input').value);
+            if (hasAnyFilter) {
+                resetBtn.classList.remove('hidden');
+            } else {
+                resetBtn.classList.add('hidden');
+            }
+        }
+
+        function renderCrimeBreakdown() {
+            const titleEl = document.getElementById('crime-breakdown-title');
+            const listEl = document.getElementById('crime-breakdown-list');
+            titleEl.innerText = categoryLabels[currentCategoryFilter] || 'Tất cả đối tượng';
+
+            const groupSource = objectsData.filter(obj => {
+                if (currentCategoryFilter === 'all') return true;
+                return getObjectCategory(obj) === currentCategoryFilter;
+            });
+
+            const crimeCounts = {};
+            groupSource.forEach(obj => {
+                const crime = getObjectCrime(obj);
+                crimeCounts[crime] = (crimeCounts[crime] || 0) + 1;
+            });
+
+            const entries = Object.entries(crimeCounts).sort((a, b) => b[1] - a[1]);
+            if (entries.length === 0) {
+                listEl.innerHTML = '<span class="text-xs text-slate-400 italic">Chưa có dữ liệu tội danh cho diện này.</span>';
+                return;
+            }
+
+            listEl.innerHTML = '';
+            entries.forEach(([crime, count]) => {
+                const isSelected = currentCrimeFilter === crime;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.onclick = () => setCrimeFilter(crime);
+                btn.className = isSelected
+                    ? 'bg-blue-700 text-white border border-blue-800 text-xs font-bold px-3 py-1.5 rounded-lg shadow transition flex items-center gap-1.5'
+                    : 'bg-white hover:bg-blue-50 text-slate-700 border border-slate-300 text-xs font-semibold px-3 py-1.5 rounded-lg transition flex items-center gap-1.5';
+                btn.innerHTML = `<span>${crime}</span><span class="${isSelected ? 'bg-blue-900 text-blue-100' : 'bg-blue-100 text-blue-800'} px-1.5 py-0.5 rounded-full text-[11px] font-bold">${count}</span>`;
+                listEl.appendChild(btn);
+            });
+        }
+
+        function applyFilters() {
+            const input = document.getElementById('search-input');
+            const clearBtn = document.getElementById('clear-search');
+            const query = normalizeText(input.value);
+
+            if (input.value) {
+                clearBtn.classList.remove('hidden');
+            } else {
+                clearBtn.classList.add('hidden');
+            }
+
+            updateResetButtonVisibility();
+
+            filteredData = objectsData.filter(obj => {
+                if (currentCategoryFilter !== 'all') {
+                    if (getObjectCategory(obj) !== currentCategoryFilter) {
+                        return false;
+                    }
+                }
+
+                if (currentCrimeFilter) {
+                    if (getObjectCrime(obj) !== currentCrimeFilter) {
+                        return false;
+                    }
+                }
+
+                if (filterConHanQuanLy) {
+                    if (!isConHanQuanLy(obj)) {
+                        return false;
+                    }
+                }
+
+                if (!query) return true;
+
+                for (let key in obj) {
+                    if (key !== 'violations' && key !== 'photo' && obj[key] && normalizeText(obj[key]).includes(query)) return true;
+                }
+                if (obj['violations'] && Array.isArray(obj['violations'])) {
+                    for (let v of obj['violations']) {
+                        for (let vk in v) {
+                            if (v[vk] && normalizeText(v[vk]).includes(query)) return true;
+                        }
+                    }
+                }
+                return false;
+            });
+
+            renderObjects();
+        }
+
+        function clearSearch() {
+            document.getElementById('search-input').value = '';
+            applyFilters();
+        }
+
+        function renderObjects() {
+            const tbody = document.getElementById('desktop-table-body');
+            const cardList = document.getElementById('mobile-card-list');
+            const emptyState = document.getElementById('empty-state');
+            tbody.innerHTML = '';
+            cardList.innerHTML = '';
+
+            if (filteredData.length === 0) {
+                emptyState.classList.remove('hidden');
+                document.getElementById('list-count-badge').innerText = '0 đối tượng';
+                return;
+            }
+            emptyState.classList.add('hidden');
+            document.getElementById('list-count-badge').innerText = `${filteredData.length} đối tượng`;
+
+            filteredData.forEach((obj, idx) => {
+                const originalIndex = objectsData.indexOf(obj);
+                const hoten = getProp(obj, ['Họ tên', 'Ho ten']) || 'Chưa cập nhật';
+                const sdt = getProp(obj, ['Số ĐTDĐ', 'So DTDD', 'Số điện thoại']) || '';
+                const thuongtru = getProp(obj, ['Thường trú', 'Thuong tru']) || getProp(obj, ['Nơi cư trú', 'Noi cu tru']) || 'Chưa cập nhật';
+                const tdpVal = getProp(obj, ['TDP']);
+                const tdp = tdpVal ? `(${tdpVal})` : '';
+                const conHanTag = isConHanQuanLy(obj)
+                    ? '<span class="ml-2 text-[10px] bg-emerald-100 text-emerald-800 border border-emerald-200 px-1.5 py-0.5 rounded font-semibold">Còn hạn</span>'
+                    : '';
+
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-blue-50/50 transition border-b border-slate-100 cursor-pointer';
+                tr.onclick = () => showDetail(originalIndex);
+                
+                const phoneHtml = sdt 
+                    ? `<a href="tel:${sdt}" onclick="event.stopPropagation()" class="text-blue-600 font-medium hover:underline inline-flex items-center gap-1.5"><i class="fa-solid fa-phone text-xs"></i> ${sdt}</a>`
+                    : '<span class="text-slate-400 italic">Chưa cập nhật</span>';
+
+                tr.innerHTML = `
+                    <td class="py-3.5 px-4 text-center font-medium text-slate-500">${idx + 1}</td>
+                    <td class="py-3.5 px-4 font-bold text-slate-800">${hoten}${conHanTag}</td>
+                    <td class="py-3.5 px-4">${phoneHtml}</td>
+                    <td class="py-3.5 px-4 text-slate-600">${thuongtru} <span class="text-xs text-blue-600 font-semibold">${tdp}</span></td>
+                    <td class="py-3.5 px-4 text-center" onclick="event.stopPropagation()">
+                        <div class="flex items-center justify-center gap-1.5">
+                            <button onclick="showDetail(${originalIndex})" title="Xem đầy đủ thông tin" class="p-2 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-lg transition"><i class="fa-solid fa-eye"></i></button>
+                            <button onclick="openEditModal(${originalIndex})" title="Chỉnh sửa" class="p-2 bg-amber-50 text-amber-600 hover:bg-amber-100 rounded-lg transition"><i class="fa-solid fa-pen"></i></button>
+                            <button onclick="deleteObject(${originalIndex})" title="Xóa" class="p-2 bg-red-50 text-red-600 hover:bg-red-100 rounded-lg transition"><i class="fa-solid fa-trash"></i></button>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+
+                const cardDiv = document.createElement('div');
+                cardDiv.className = 'p-4 flex items-center justify-between gap-3 hover:bg-slate-50 cursor-pointer';
+                cardDiv.onclick = () => showDetail(originalIndex);
+                
+                const cardPhoneHtml = sdt 
+                    ? `<a href="tel:${sdt}" onclick="event.stopPropagation()" class="text-blue-600 font-semibold hover:underline"><i class="fa-solid fa-phone text-xs"></i> ${sdt}</a>`
+                    : '<span class="text-slate-400 italic">Chưa cập nhật</span>';
+
+                cardDiv.innerHTML = `
+                    <div class="flex-1 min-w-0 space-y-1">
+                        <h4 class="font-bold text-slate-900 text-base truncate">${hoten}${conHanTag}</h4>
+                        <p class="text-xs text-slate-600">SĐT: ${cardPhoneHtml}</p>
+                        <p class="text-xs text-slate-600 truncate"><i class="fa-solid fa-location-dot text-slate-400 mr-1"></i> ${thuongtru} <span class="text-blue-600 font-semibold">${tdp}</span></p>
+                    </div>
+                    <div class="text-slate-400 shrink-0 pl-2">
+                        <i class="fa-solid fa-chevron-right text-sm"></i>
+                    </div>
+                `;
+                cardList.appendChild(cardDiv);
+            });
+        }
+
+        function updateStatistics() {
+            document.getElementById('stat-total').innerText = objectsData.length;
+            
+            let counts = {
+                caitao: 0,
+                thathuoc: 0,
+                hoan: 0,
+                camdi: 0,
+                chap_hanh_xong: 0,
+                an_treo: 0,
+                truy_na: 0,
+                truong_giao_duong: 0,
+                sau_cai_nghien: 0,
+                ma_tuy: 0
+            };
+
+            let conHanCount = 0;
+
+            objectsData.forEach(o => {
+                const cat = getObjectCategory(o);
+                if (counts[cat] !== undefined) {
+                    counts[cat]++;
+                }
+                if (isConHanQuanLy(o)) {
+                    conHanCount++;
+                }
+            });
+
+            Object.keys(counts).forEach(key => {
+                const el = document.getElementById(`stat-${key}`);
+                if (el) el.innerText = counts[key];
+            });
+
+            const conHanEl = document.getElementById('stat-con-han');
+            if (conHanEl) conHanEl.innerText = conHanCount;
+
+            renderCrimeBreakdown();
+        }
+
+        function toggleMenu() {
+            document.getElementById('dropdown-menu').classList.toggle('hidden');
+        }
+
+        function showDetail(index) {
+            currentDetailIndex = index;
+            const obj = objectsData[index];
+            const detailContainer = document.getElementById('detail-content');
+            
+            const photoSrc = obj['photo'] || '';
+            const photoHtml = photoSrc 
+                ? `<img src="${photoSrc}" class="w-32 h-40 object-cover rounded-xl border-2 border-blue-600 shadow-md">`
+                : `<div class="w-32 h-40 bg-slate-200 rounded-xl border-2 border-dashed border-slate-300 flex flex-col items-center justify-center text-slate-400 text-xs"><i class="fa-solid fa-user text-3xl mb-1"></i>Không có ảnh</div>`;
+
+            const hoten = getProp(obj, ['Họ tên']) || 'Chưa cập nhật';
+            const tenkhac = getProp(obj, ['Tên khác']) || 'Không';
+            const ngaysinh = formatDateString(getProp(obj, ['Ngày sinh']) || getProp(obj, ['Năm sinh'])) || 'Chưa cập nhật';
+            const gioitinh = getProp(obj, ['Giới tính']) || 'Trống';
+            const cancuoc = formatCANCUOC(getProp(obj, ['Căn cước'])) || 'Trống';
+            const ngaycapcc = formatDateString(getProp(obj, ['Ngày cấp CC'])) || 'Trống';
+            const sdt = getProp(obj, ['Số ĐTDĐ', 'Số điện thoại']);
+            const sdtDetailHtml = sdt ? `<a href="tel:${sdt}" class="text-blue-600 font-bold hover:underline"><i class="fa-solid fa-phone"></i> ${sdt}</a>` : 'Trống';
+            const dantoc = getProp(obj, ['Dân tộc']) || 'Trống';
+            const tongiao = getProp(obj, ['Tôn giáo']) || 'Trống';
+            
+            const thuongtru = getProp(obj, ['Thường trú']) || 'Chưa cập nhật';
+            const noicutru = getProp(obj, ['Nơi cư trú']) || 'Chưa cập nhật';
+            const tdp = getProp(obj, ['TDP']) || 'Chưa có';
+            const quequan = getProp(obj, ['Quê quán']) || 'Chưa có';
+            
+            const tienan = calculateTienAn(obj);
+            const tiensu = getProp(obj, ['Tiền sự']) || 'Không';
+            const nghenghiep = getProp(obj, ['Nghề nghiệp']) || 'Chưa có';
+            const matuy = getProp(obj, ['Sử dụng ma tuý loại']) || 'Không';
+            const nammatuy = getProp(obj, ['Năm bắt đầu sử dụng']) || 'Không';
+            
+            const tencha = getProp(obj, ['Tên Cha']) || 'Chưa có';
+            const tenme = getProp(obj, ['Tên Mẹ']) || 'Chưa có';
+            const ghichu = getProp(obj, ['Ghi chú']) || 'Không có ghi chú';
+
+            const conHanStatusHtml = isConHanQuanLy(obj)
+                ? '<span class="text-xs bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold px-2.5 py-1 rounded-full">Còn hạn quản lý</span>'
+                : '<span class="text-xs bg-slate-200 text-slate-600 font-semibold px-2.5 py-1 rounded-full">Hết hạn / Chưa rõ hạn</span>';
+
+            let violationsHtml = '';
+            const violations = obj['violations'] || [];
+            if (violations.length === 0) {
+                violationsHtml = '<p class="text-slate-400 text-sm italic">Chưa có lịch sử vi phạm nào.</p>';
+            } else {
+                violations.forEach((v, vIdx) => {
+                    const ngayKyBA = formatDateString(v['Ngày ký bản án'] || v['Ngày ký BA']) || 'Trống';
+                    const tandKyBA = v['TAND ký BA'] || v['TAND ký'] || 'Trống';
+                    const qdThaSo = v['Quyết định thi hành án số'] || v['Quyết định THA số'] || 'Trống';
+                    const ngayKyQD = formatDateString(v['Ngày ký Quyết định THA'] || v['Ngày ký QĐ THA']) || 'Trống';
+                    const tandKyQD = v['TAND ký QĐ THA'] || v['Đơn vị ký QĐ THA'] || 'Trống';
+                    const hinhPhatChinh = v['Hình phạt chính'] || getProp(obj, ['Hình phạt chính']) || 'Trống';
+                    const ngayBatDau = formatDateString(v['Ngày bắt đầu chấp hành'] || getProp(obj, ['Ngày BĐ chấp hành'])) || 'Trống';
+                    const ngayChapHanhXong = formatDateString(v['Ngày chấp hành xong'] || getProp(obj, ['Ngày CHA xong'])) || 'Trống';
+
+                    violationsHtml += `
+                        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2.5 relative">
+                            <div class="flex justify-between items-center border-b border-slate-200 pb-2">
+                                <h6 class="font-bold text-slate-800 text-sm"><i class="fa-solid fa-file-shield text-blue-600 mr-1"></i> Vi phạm lần thứ ${vIdx + 1}</h6>
+                                <span class="bg-blue-100 text-blue-800 text-xs font-bold px-2.5 py-0.5 rounded-full">Tiền án thứ ${vIdx + 1}</span>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                                <div><strong class="text-slate-500">Bản án số:</strong> ${v['Bản án số'] || 'Trống'}</div>
+                                <div><strong class="text-slate-500">Ngày ký bản án:</strong> ${ngayKyBA}</div>
+                                <div><strong class="text-slate-500">TAND ký (BA):</strong> ${tandKyBA}</div>
+                                
+                                <div><strong class="text-slate-500">Quyết định thi hành án số:</strong> ${qdThaSo}</div>
+                                <div><strong class="text-slate-500">Ngày ký Quyết định THA:</strong> ${ngayKyQD}</div>
+                                <div><strong class="text-slate-500">TAND ký (QĐ THA):</strong> ${tandKyQD}</div>
+                                
+                                <div class="sm:col-span-3"><strong class="text-slate-500">Tội danh:</strong> <span class="font-semibold text-rose-700">${v['Tội danh'] || 'Trống'}</span></div>
+                                <div><strong class="text-slate-500">Án phạt:</strong> ${v['Án phạt'] || 'Trống'}</div>
+                                <div class="sm:col-span-2"><strong class="text-slate-500">Án phạt thử thách:</strong> ${v['Án phạt thử thách'] || 'Trống'}</div>
+                                
+                                <div class="sm:col-span-3"><strong class="text-slate-500">Hình phạt chính:</strong> <span class="font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded">${hinhPhatChinh}</span></div>
+                                <div><strong class="text-slate-500">Ngày bắt đầu chấp hành:</strong> ${ngayBatDau}</div>
+                                <div class="sm:col-span-2"><strong class="text-slate-500">Ngày chấp hành xong:</strong> ${ngayChapHanhXong}</div>
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+
+            detailContainer.innerHTML = `
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                    <div class="flex flex-col items-center">${photoHtml}</div>
+                    <div class="md:col-span-3 space-y-3">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-xs uppercase bg-blue-100 text-blue-800 font-bold px-2.5 py-1 rounded-full">Hồ sơ đầy đủ đối tượng</span>
+                            ${conHanStatusHtml}
+                        </div>
+                        <div>
+                            <h4 class="text-2xl font-bold text-slate-900 mt-1">${hoten}</h4>
+                            <p class="text-sm text-slate-600">Tên khác: ${tenkhac}</p>
+                        </div>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-sm bg-white p-3.5 rounded-xl border border-slate-200">
+                            <div><strong class="text-slate-500">Ngày sinh:</strong> ${ngaysinh}</div>
+                            <div><strong class="text-slate-500">Giới tính:</strong> ${gioitinh}</div>
+                            <div><strong class="text-slate-500">Căn cước:</strong> ${cancuoc}</div>
+                            <div><strong class="text-slate-500">Ngày cấp CC:</strong> ${ngaycapcc}</div>
+                            <div><strong class="text-slate-500">Số ĐTDĐ:</strong> ${sdtDetailHtml}</div>
+                            <div><strong class="text-slate-500">Dân tộc:</strong> ${dantoc}</div>
+                            <div><strong class="text-slate-500">Tôn giáo:</strong> ${tongiao}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white p-4 rounded-xl border border-slate-200 space-y-2">
+                    <h5 class="font-bold text-blue-800 text-sm border-b pb-1"><i class="fa-solid fa-house-chimney"></i> Thông tin Cư trú</h5>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
+                        <div><strong class="text-slate-500">Thường trú:</strong> ${thuongtru}</div>
+                        <div><strong class="text-slate-500">Nơi cư trú:</strong> ${noicutru}</div>
+                        <div><strong class="text-slate-500">Tổ dân phố (TDP):</strong> <span class="text-blue-600 font-semibold">${tdp}</span></div>
+                        <div><strong class="text-slate-500">Quê quán:</strong> ${quequan}</div>
+                    </div>
+                </div>
+
+                <div class="bg-white p-4 rounded-xl border border-slate-200 space-y-3">
+                    <h5 class="font-bold text-blue-800 text-sm border-b pb-1"><i class="fa-solid fa-clock-rotate-left"></i> Lịch Sử Vi Phạm & Bản Án (${violations.length} lần)</h5>
+                    <div class="space-y-3">${violationsHtml}</div>
+                </div>
+
+                <div class="bg-white p-4 rounded-xl border border-slate-200 space-y-2">
+                    <h5 class="font-bold text-blue-800 text-sm border-b pb-1"><i class="fa-solid fa-id-badge"></i> Tiền án, Tiền sự & Đặc điểm khác</h5>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-sm">
+                        <div><strong class="text-slate-500">Tiền án:</strong> <span class="font-bold text-blue-600">${tienan}</span></div>
+                        <div><strong class="text-slate-500">Tiền sự:</strong> ${tiensu}</div>
+                        <div><strong class="text-slate-500">Nghề nghiệp:</strong> ${nghenghiep}</div>
+                        <div><strong class="text-slate-500">Ma tuý loại:</strong> ${matuy}</div>
+                        <div class="sm:col-span-2"><strong class="text-slate-500">Năm BĐ sử dụng:</strong> ${nammatuy}</div>
+                    </div>
+                </div>
+
+                <div class="bg-white p-4 rounded-xl border border-slate-200 space-y-2">
+                    <h5 class="font-bold text-blue-800 text-sm border-b pb-1"><i class="fa-solid fa-users"></i> Thông tin Cha, Mẹ</h5>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+                        <div class="bg-slate-50 p-3 rounded-lg"><strong class="text-slate-500">Họ tên Cha:</strong> ${tencha}</div>
+                        <div class="bg-slate-50 p-3 rounded-lg"><strong class="text-slate-500">Họ tên Mẹ:</strong> ${tenme}</div>
+                    </div>
+                </div>
+
+                <div class="bg-white p-4 rounded-xl border border-slate-200 text-sm">
+                    <strong class="text-slate-500">Ghi chú:</strong> ${ghichu}
+                </div>
+            `;
+            document.getElementById('detail-modal').classList.remove('hidden');
+        }
+
+        function closeDetailModal() {
+            document.getElementById('detail-modal').classList.add('hidden');
+        }
+
+        function copyCurrentDetailText() {
+            if (currentDetailIndex < 0) return;
+            const obj = objectsData[currentDetailIndex];
+            let vText = '';
+            if (obj['violations']) {
+                obj['violations'].forEach((v, i) => {
+                    vText += `\n- Lần ${i+1}: Bản án số ${v['Bản án số'] || ''}, Tội danh: ${v['Tội danh'] || ''}, Hình phạt chính: ${v['Hình phạt chính'] || ''}, Án phạt: ${v['Án phạt'] || ''}`;
+                });
+            }
+            let text = `Họ tên: ${getProp(obj, ['Họ tên'])}\nNgày sinh: ${formatDateString(getProp(obj, ['Ngày sinh']) || getProp(obj, ['Năm sinh']))}\nCăn cước: ${formatCANCUOC(getProp(obj, ['Căn cước']))}\nSố ĐTDĐ: ${getProp(obj, ['Số ĐTDĐ', 'Số điện thoại'])}\nThường trú: ${getProp(obj, ['Thường trú'])}\nTDP: ${getProp(obj, ['TDP'])}\nTiền án: ${calculateTienAn(obj)}${vText}\nCha: ${getProp(obj, ['Tên Cha'])}\nMẹ: ${getProp(obj, ['Tên Mẹ'])}`;
+            navigator.clipboard.writeText(text).then(() => showToast('Đã copy thông tin chính!', 'success'));
+        }
+
+        function editCurrentDetail() {
+            closeDetailModal();
+            openEditModal(currentDetailIndex);
+        }
+
+        function openAddModal() {
+            document.getElementById('form-modal-title').innerHTML = '<i class="fa-solid fa-user-plus"></i> Thêm Đối Tượng';
+            document.getElementById('edit-index').value = -1;
+            document.getElementById('form-photo-base64').value = '';
+            document.getElementById('preview-photo').src = '';
+            document.getElementById('preview-photo').classList.add('hidden');
+            document.getElementById('no-photo-text').classList.remove('hidden');
+            buildFormFields({});
+            renderViolationsForm([{}]);
+            attachDateAutoFormatListeners();
+            document.getElementById('form-modal').classList.remove('hidden');
+        }
+
+        function openEditModal(index) {
+            document.getElementById('form-modal-title').innerHTML = '<i class="fa-solid fa-pen"></i> Sửa Thông Tin Đối Tượng';
+            document.getElementById('edit-index').value = index;
+            const obj = objectsData[index];
+            const photo = obj['photo'] || '';
+            document.getElementById('form-photo-base64').value = photo;
+            const preview = document.getElementById('preview-photo');
+            const noPhoto = document.getElementById('no-photo-text');
+            if (photo) {
+                preview.src = photo;
+                preview.classList.remove('hidden');
+                noPhoto.classList.add('hidden');
+            } else {
+                preview.src = '';
+                preview.classList.add('hidden');
+                noPhoto.classList.remove('hidden');
+            }
+            buildFormFields(obj);
+            const existingViolations = (obj['violations'] && obj['violations'].length > 0) ? obj['violations'] : [{}];
+            renderViolationsForm(existingViolations, obj);
+            attachDateAutoFormatListeners();
+            document.getElementById('form-modal').classList.remove('hidden');
+        }
+
+        function closeFormModal() {
+            document.getElementById('form-modal').classList.add('hidden');
+        }
+
+        function handlePhotoUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = evt => {
+                setPhotoData(evt.target.result);
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearPhoto() {
+            document.getElementById('form-photo-base64').value = '';
+            document.getElementById('preview-photo').src = '';
+            document.getElementById('preview-photo').classList.add('hidden');
+            document.getElementById('no-photo-text').classList.remove('hidden');
+        }
+
+        function setPhotoData(base64) {
+            document.getElementById('form-photo-base64').value = base64;
+            const preview = document.getElementById('preview-photo');
+            preview.src = base64;
+            preview.classList.remove('hidden');
+            document.getElementById('no-photo-text').classList.add('hidden');
+        }
+
+        async function openCameraModal() {
+            document.getElementById('camera-modal').classList.remove('hidden');
+            try {
+                mediaStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+                const video = document.getElementById('camera-video');
+                video.srcObject = mediaStream;
+            } catch (err) {
+                showToast('Không thể mở được camera thiết bị!', 'error');
+                closeCameraModal();
+            }
+        }
+
+        function closeCameraModal() {
+            if (mediaStream) {
+                mediaStream.getTracks().forEach(track => track.stop());
+                mediaStream = null;
+            }
+            document.getElementById('camera-modal').classList.add('hidden');
+        }
+
+        function capturePhoto() {
+            const video = document.getElementById('camera-video');
+            const canvas = document.getElementById('camera-canvas');
+            canvas.width = video.videoWidth || 640;
+            canvas.height = video.videoHeight || 480;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            const base64 = canvas.toDataURL('image/jpeg');
+            setPhotoData(base64);
+            closeCameraModal();
+            showToast('Chụp ảnh thành công!', 'success');
+        }
+
+        function syncFormTienAnCount() {
+            const rows = document.querySelectorAll('#violations-container .violation-row');
+            const count = rows.length;
+            const labelText = count > 0 ? `${String(count).padStart(2, '0')} tiền án` : '0';
+            
+            const badge = document.getElementById('form-tien-an-badge');
+            if (badge) badge.innerText = `Số tiền án: ${count}`;
+
+            const tienAnInput = document.querySelector('#object-form input[name="Tiền án"]');
+            if (tienAnInput) {
+                tienAnInput.value = labelText;
+            }
+        }
+
+        function renderViolationsForm(violations, legacyObj = {}) {
+            const container = document.getElementById('violations-container');
+            container.innerHTML = '';
+            const list = (violations && violations.length > 0) ? violations : [{}];
+            list.forEach((v, index) => {
+                appendViolationRow(v, index + 1, index === 0 ? legacyObj : {});
+            });
+            attachDateAutoFormatListeners();
+            syncFormTienAnCount();
+        }
+
+        function addViolationRow() {
+            const container = document.getElementById('violations-container');
+            const count = container.children.length + 1;
+            appendViolationRow({}, count, {});
+            attachDateAutoFormatListeners();
+            syncFormTienAnCount();
+        }
+
+        function appendViolationRow(v, num, fallbackObj = {}) {
+            const container = document.getElementById('violations-container');
+            const div = document.createElement('div');
+            div.className = 'violation-row bg-slate-50 p-4 rounded-xl border border-slate-300 relative space-y-3';
+
+            const ngayKyBA = formatDateString(v['Ngày ký bản án'] || v['Ngày ký BA']) || '';
+            const tandKyBA = v['TAND ký BA'] || v['TAND ký'] || '';
+            const qdThaSo = v['Quyết định thi hành án số'] || v['Quyết định THA số'] || '';
+            const ngayKyQD = formatDateString(v['Ngày ký Quyết định THA'] || v['Ngày ký QĐ THA']) || '';
+            const tandKyQD = v['TAND ký QĐ THA'] || v['Đơn vị ký QĐ THA'] || '';
+            const hpVal = v['Hình phạt chính'] || getProp(fallbackObj, ['Hình phạt chính']) || '';
+            const ngayBD = formatDateString(v['Ngày bắt đầu chấp hành'] || getProp(fallbackObj, ['Ngày BĐ chấp hành'])) || '';
+            const ngayXong = formatDateString(v['Ngày chấp hành xong'] || getProp(fallbackObj, ['Ngày CHA xong'])) || '';
+
+            const deleteBtnHtml = num > 1 
+                ? `<button type="button" onclick="removeViolationRow(this)" class="text-red-500 hover:text-red-700 text-xs font-medium px-2 py-1 rounded bg-red-50 hover:bg-red-100 transition"><i class="fa-solid fa-trash"></i> Xóa lần này</button>`
+                : `<span class="text-[11px] text-slate-400 italic">Mặc định lần 1</span>`;
+
+            div.innerHTML = `
+                <div class="flex justify-between items-center border-b border-slate-200 pb-2">
+                    <span class="text-xs font-bold text-blue-800 uppercase bg-blue-100 px-2.5 py-1 rounded-full"><i class="fa-solid fa-gavel"></i> Lịch sử vi phạm lần thứ <span class="v-num">${num}</span></span>
+                    ${deleteBtnHtml}
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Bản án số</label>
+                        <input type="text" name="v_bananso" value="${v['Bản án số'] || ''}" placeholder="VD: 12/2024/HS-ST" class="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Ngày ký bản án</label>
+                        <input type="text" data-is-date="true" name="v_ngaykyba" value="${ngayKyBA}" placeholder="dd/mm/yyyy (VD: 25/12/2026)" class="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">TAND ký (Bản án)</label>
+                        <input type="text" name="v_tandkyba" value="${tandKyBA}" placeholder="Tòa án nhân dân..." class="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Quyết định thi hành án số</label>
+                        <input type="text" name="v_qdthaso" value="${qdThaSo}" placeholder="Số QĐ THA..." class="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Ngày ký Quyết định THA</label>
+                        <input type="text" data-is-date="true" name="v_ngaykyqd" value="${ngayKyQD}" placeholder="dd/mm/yyyy (VD: 25/12/2026)" class="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">TAND ký (Quyết định THA)</label>
+                        <input type="text" name="v_tandkyqd" value="${tandKyQD}" placeholder="Tòa án nhân dân..." class="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+
+                    <div class="sm:col-span-3">
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Tội danh</label>
+                        <input type="text" name="v_toidanh" value="${v['Tội danh'] || ''}" placeholder="Tội danh..." class="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Án phạt</label>
+                        <input type="text" name="v_anphat" value="${v['Án phạt'] || ''}" placeholder="VD: 03 năm tù..." class="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Án phạt thử thách</label>
+                        <input type="text" name="v_anphatthuthach" value="${v['Án phạt thử thách'] || ''}" placeholder="VD: 03 năm..." class="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Hình phạt chính</label>
+                        <input type="text" name="v_hinhphatchinh" value="${hpVal}" placeholder="VD: Tù cho hưởng án treo..." class="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Ngày bắt đầu chấp hành</label>
+                        <input type="text" data-is-date="true" name="v_ngaybatdau" value="${ngayBD}" placeholder="dd/mm/yyyy (VD: 25/12/2026)" class="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Ngày chấp hành xong</label>
+                        <input type="text" data-is-date="true" name="v_ngayxong" value="${ngayXong}" placeholder="dd/mm/yyyy (VD: 25/12/2026)" class="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                </div>
+            `;
+            container.appendChild(div);
+        }
+
+        function removeViolationRow(btn) {
+            const row = btn.closest('.violation-row');
+            row.remove();
+            const rows = document.querySelectorAll('#violations-container .violation-row');
+            rows.forEach((r, idx) => {
+                r.querySelector('.v-num').innerText = idx + 1;
+            });
+            syncFormTienAnCount();
+        }
+
+        function openQRScanModal() {
+            const dropdown = document.getElementById('dropdown-menu');
+            if (dropdown && !dropdown.classList.contains('hidden')) {
+                dropdown.classList.add('hidden');
+            }
+            document.getElementById('qr-modal').classList.remove('hidden');
+            
+            setTimeout(() => {
+                if (!html5QrCode) {
+                    html5QrCode = new Html5Qrcode("qr-reader");
+                }
+                html5QrCode.start(
+                    { facingMode: "environment" }, 
+                    { fps: 10, qrbox: { width: 250, height: 250 } },
+                    (decodedText) => {
+                        handleQRCodeResult(decodedText);
+                    },
+                    () => {}
+                ).catch(err => {
+                    console.error("Không thể khởi động camera quét QR:", err);
+                });
+            }, 300);
+        }
+
+        function closeQRScanModal() {
+            if (html5QrCode && html5QrCode.isScanning) {
+                html5QrCode.stop().then(() => {
+                    document.getElementById('qr-modal').classList.add('hidden');
+                }).catch(() => {
+                    document.getElementById('qr-modal').classList.add('hidden');
+                });
+            } else {
+                document.getElementById('qr-modal').classList.add('hidden');
+            }
+        }
+
+        function scanQRFromFile(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            if (!html5QrCode) {
+                html5QrCode = new Html5Qrcode("qr-reader");
+            }
+            
+            html5QrCode.scanFile(file, true)
+                .then(decodedText => {
+                    handleQRCodeResult(decodedText);
+                })
+                .catch(() => {
+                    showToast('Không tìm thấy mã QR hợp lệ trong ảnh!', 'error');
+                });
+            e.target.value = '';
+        }
+
+        function handleQRCodeResult(qrText) {
+            closeQRScanModal();
+            showToast('Quét mã QR thành công!', 'success');
+            
+            const parts = qrText.split('|');
+            let cccd = parts[0] || '';
+            let hoten = parts[2] || '';
+            let ngaysinhRaw = parts[3] || '';
+            let gioitinh = parts[4] || '';
+            let thuongtru = parts[5] || '';
+            
+            let ngaysinhFormatted = formatDateString(ngaysinhRaw);
+
+            const formModal = document.getElementById('form-modal');
+            if (formModal.classList.contains('hidden')) {
+                openAddModal();
+            }
+
+            setTimeout(() => {
+                setFieldVal('Căn cước', cccd);
+                setFieldVal('Họ tên', hoten);
+                setFieldVal('Ngày sinh', ngaysinhFormatted);
+                setFieldVal('Giới tính', gioitinh);
+                setFieldVal('Thường trú', thuongtru);
+                setFieldVal('Nơi cư trú', thuongtru);
+            }, 100);
+        }
+
+        function setFieldVal(fieldName, val) {
+            const inputs = document.querySelectorAll('#object-form input');
+            inputs.forEach(input => {
+                if (input.name.trim().toLowerCase() === fieldName.trim().toLowerCase()) {
+                    input.value = val;
+                }
+            });
+        }
+
+        function buildFormFields(data) {
+            const container = document.getElementById('form-fields-container');
+            container.innerHTML = '';
+            columnsSchema.forEach(col => {
+                let val = '';
+                for (let k in data) {
+                    if (k.trim().toLowerCase() === col.trim().toLowerCase()) {
+                        val = data[k] !== undefined ? data[k] : '';
+                        break;
+                    }
+                }
+                if (col === 'Ngày sinh' && !val && data['Năm sinh']) {
+                    val = data['Năm sinh'];
+                }
+                const isDate = col.toLowerCase().includes('ngày') || col.toLowerCase().includes('ngay');
+                if (isDate && val) {
+                    val = formatDateString(val);
+                }
+                if (col.toLowerCase().includes('căn cước') && val) {
+                    val = formatCANCUOC(val);
+                }
+                if (col === 'Tiền án') {
+                    val = calculateTienAn(data);
+                }
+
+                const isTienAn = col === 'Tiền án';
+                const placeholder = isDate ? 'dd/mm/yyyy (VD: 25/12/2026)' : '';
+                const readonlyAttr = isTienAn ? 'readonly title="Tự động tính theo số lần vi phạm bên dưới"' : '';
+                const extraClass = isTienAn ? 'bg-blue-50 font-bold text-blue-800 cursor-not-allowed' : '';
+                const dateAttr = isDate ? 'data-is-date="true"' : '';
+
+                container.innerHTML += `
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">${col}</label>
+                        <input type="text" ${dateAttr} name="${col}" value="${val}" placeholder="${placeholder}" ${readonlyAttr} class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${extraClass}">
+                    </div>
+                `;
+            });
+        }
+
+        function saveObjectForm(e) {
+            e.preventDefault();
+            const formData = new FormData(document.getElementById('object-form'));
+            const index = parseInt(document.getElementById('edit-index').value);
+            let newObj = {};
+            columnsSchema.forEach(col => { 
+                let val = formData.get(col) || '';
+                if (col.toLowerCase().includes('ngày') || col.toLowerCase().includes('ngay')) {
+                    val = formatDateString(val);
+                }
+                if (col.toLowerCase().includes('căn cước')) {
+                    val = formatCANCUOC(val);
+                }
+                newObj[col] = val; 
+            });
+            newObj['photo'] = document.getElementById('form-photo-base64').value;
+
+            let violations = [];
+            const rows = document.querySelectorAll('#violations-container .violation-row');
+            rows.forEach((r) => {
+                violations.push({
+                    'Bản án số': r.querySelector('input[name="v_bananso"]').value,
+                    'Ngày ký bản án': formatDateString(r.querySelector('input[name="v_ngaykyba"]').value),
+                    'TAND ký BA': r.querySelector('input[name="v_tandkyba"]').value,
+                    'Quyết định thi hành án số': r.querySelector('input[name="v_qdthaso"]').value,
+                    'Ngày ký Quyết định THA': formatDateString(r.querySelector('input[name="v_ngaykyqd"]').value),
+                    'TAND ký QĐ THA': r.querySelector('input[name="v_tandkyqd"]').value,
+                    'Tội danh': r.querySelector('input[name="v_toidanh"]').value,
+                    'Án phạt': r.querySelector('input[name="v_anphat"]').value,
+                    'Án phạt thử thách': r.querySelector('input[name="v_anphatthuthach"]').value,
+                    'Hình phạt chính': r.querySelector('input[name="v_hinhphatchinh"]').value,
+                    'Ngày bắt đầu chấp hành': formatDateString(r.querySelector('input[name="v_ngaybatdau"]').value),
+                    'Ngày chấp hành xong': formatDateString(r.querySelector('input[name="v_ngayxong"]').value)
+                });
+            });
+            newObj['violations'] = violations;
+            newObj['Tiền án'] = calculateTienAn(newObj);
+
+            if (index >= 0) {
+                newObj['TT'] = getProp(objectsData[index], ['TT']) || (index + 1);
+                objectsData[index] = newObj;
+            } else {
+                newObj['TT'] = objectsData.length + 1;
+                objectsData.push(newObj);
+            }
+            saveDataToStorage();
+            updateStatistics();
+            applyFilters();
+            closeFormModal();
+            showToast('Lưu dữ liệu thành công!', 'success');
+        }
+
+        function deleteObject(index) {
+            if (confirm('Bạn có chắc chắn muốn xóa đối tượng này?')) {
+                objectsData.splice(index, 1);
+                saveDataToStorage();
+                updateStatistics();
+                applyFilters();
+                showToast('Đã xóa đối tượng!', 'success');
+            }
+        }
+
+        function exportExcel() {
+            toggleMenu();
+            const exportRows = objectsData.map((obj) => {
+                let flat = {};
+                columnsSchema.forEach(col => {
+                    const v = obj[col] || '';
+                    flat[col] = (col.toLowerCase().includes('ngày') || col.toLowerCase().includes('ngay')) ? formatDateString(v) : v;
+                });
+                flat['Tiền án'] = calculateTienAn(obj);
+                
+                if (obj['violations'] && obj['violations'].length > 0) {
+                    obj['violations'].forEach((v, vI) => {
+                        let prefix = `Vi phạm ${vI + 1} - `;
+                        flat[prefix + 'Bản án số'] = v['Bản án số'] || '';
+                        flat[prefix + 'Ngày ký bản án'] = formatDateString(v['Ngày ký bản án'] || v['Ngày ký BA'] || '');
+                        flat[prefix + 'TAND ký BA'] = v['TAND ký BA'] || v['TAND ký'] || '';
+                        flat[prefix + 'Quyết định thi hành án số'] = v['Quyết định thi hành án số'] || v['Quyết định THA số'] || '';
+                        flat[prefix + 'Ngày ký Quyết định THA'] = formatDateString(v['Ngày ký Quyết định THA'] || v['Ngày ký QĐ THA'] || '');
+                        flat[prefix + 'TAND ký QĐ THA'] = v['TAND ký QĐ THA'] || v['Đơn vị ký QĐ THA'] || '';
+                        flat[prefix + 'Tội danh'] = v['Tội danh'] || '';
+                        flat[prefix + 'Án phạt'] = v['Án phạt'] || '';
+                        flat[prefix + 'Án phạt thử thách'] = v['Án phạt thử thách'] || '';
+                        flat[prefix + 'Hình phạt chính'] = v['Hình phạt chính'] || '';
+                        flat[prefix + 'Ngày bắt đầu chấp hành'] = formatDateString(v['Ngày bắt đầu chấp hành'] || '');
+                        flat[prefix + 'Ngày chấp hành xong'] = formatDateString(v['Ngày chấp hành xong'] || '');
+                    });
+                }
+                return flat;
+            });
+            const ws = XLSX.utils.json_to_sheet(exportRows);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "DanhSach");
+            XLSX.writeFile(wb, "Quan_ly_doi_tuong.xlsx");
+        }
+
+        function triggerImportExcel() { toggleMenu(); document.getElementById('excel-file-input').click(); }
+        
+        function handleExcelImport(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = evt => {
+                try {
+                    const wb = XLSX.read(new Uint8Array(evt.target.result), { type: 'array', cellDates: false });
+                    const sheet = wb.Sheets[wb.SheetNames[0]];
+                    const json = XLSX.utils.sheet_to_json(sheet, { defval: '', raw: true });
+                    
+                    tempImportedData = json.map(item => {
+                        for (let key in item) {
+                            let kLower = key.toLowerCase();
+                            if (kLower.includes('ngày') || kLower.includes('ngay')) {
+                                item[key] = formatDateString(item[key]);
+                            }
+                            if (kLower.includes('căn cước') || kLower.includes('cccd') || kLower.includes('can cuoc')) {
+                                item[key] = formatCANCUOC(item[key]);
+                            }
+                        }
+                        if (!item['Ngày sinh'] && item['Năm sinh']) {
+                            item['Ngày sinh'] = formatDateString(item['Năm sinh']);
+                        }
+                        
+                        let violations = [];
+                        for (let i = 1; i <= 10; i++) {
+                            let prefix = `Vi phạm ${i} - `;
+                            let bananso = item[prefix + 'Bản án số'] || '';
+                            let hpVp = item[prefix + 'Hình phạt chính'] || (i === 1 ? (item['Hình phạt chính'] || '') : '');
+                            let toidanhVp = item[prefix + 'Tội danh'] || (i === 1 ? (item['Tội danh'] || '') : '');
+                            if (bananso || hpVp || toidanhVp) {
+                                violations.push({
+                                    'Bản án số': bananso,
+                                    'Ngày ký bản án': formatDateString(item[prefix + 'Ngày ký bản án'] || item[prefix + 'Ngày ký BA'] || ''),
+                                    'TAND ký BA': item[prefix + 'TAND ký BA'] || item[prefix + 'TAND ký'] || '',
+                                    'Quyết định thi hành án số': item[prefix + 'Quyết định thi hành án số'] || item[prefix + 'Quyết định THA số'] || '',
+                                    'Ngày ký Quyết định THA': formatDateString(item[prefix + 'Ngày ký Quyết định THA'] || item[prefix + 'Ngày ký QĐ THA'] || ''),
+                                    'TAND ký QĐ THA': item[prefix + 'TAND ký QĐ THA'] || item[prefix + 'Đơn vị ký QĐ THA'] || '',
+                                    'Tội danh': toidanhVp,
+                                    'Án phạt': item[prefix + 'Án phạt'] || '',
+                                    'Án phạt thử thách': item[prefix + 'Án phạt thử thách'] || '',
+                                    'Hình phạt chính': hpVp,
+                                    'Ngày bắt đầu chấp hành': formatDateString(item[prefix + 'Ngày bắt đầu chấp hành'] || (i === 1 ? (item['Ngày BĐ chấp hành'] || '') : '')),
+                                    'Ngày chấp hành xong': formatDateString(item[prefix + 'Ngày chấp hành xong'] || (i === 1 ? (item['Ngày CHA xong'] || '') : ''))
+                                });
+                            }
+                        }
+                        if (violations.length > 0) {
+                            item['violations'] = violations;
+                        } else if (!item['violations']) {
+                            item['violations'] = [];
+                        }
+                        item['Tiền án'] = calculateTienAn(item);
+                        return item;
+                    });
+                    document.getElementById('import-info-text').innerText = `Đã đọc thành công ${tempImportedData.length} dòng dữ liệu từ file Excel. Bạn muốn thực hiện thao tác nào?`;
+                    document.getElementById('import-modal').classList.remove('hidden');
+                } catch(err) {
+                    showToast('Lỗi đọc file Excel!', 'error');
+                }
+            };
+            reader.readAsArrayBuffer(file);
+            e.target.value = '';
+        }
+
+        function processExcelImport(mode) {
+            if (mode === 'override') {
+                objectsData = tempImportedData;
+            } else {
+                objectsData = [...objectsData, ...tempImportedData];
+            }
+            saveDataToStorage();
+            updateStatistics();
+            applyFilters();
+            closeImportModal();
+            showToast('Nhập dữ liệu Excel thành công!', 'success');
+        }
+
+        function closeImportModal() { document.getElementById('import-modal').classList.add('hidden'); }
+
+        function backupJSON() {
+            toggleMenu();
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(objectsData));
+            const dl = document.createElement('a');
+            dl.setAttribute("href", dataStr);
+            dl.setAttribute("download", "backup_quan_ly_doi_tuong.json");
+            dl.click();
+        }
+
+        function triggerRestoreJSON() { toggleMenu(); document.getElementById('json-file-input').click(); }
+        function handleJSONRestore(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = evt => {
+                try {
+                    objectsData = JSON.parse(evt.target.result);
+                    objectsData.forEach(o => { o['Tiền án'] = calculateTienAn(o); });
+                    saveDataToStorage();
+                    updateStatistics();
+                    applyFilters();
+                    showToast('Khôi phục dữ liệu thành công!', 'success');
+                } catch(err) {
+                    showToast('Lỗi định dạng file JSON!', 'error');
+                }
+            };
+            reader.readAsText(file);
+            e.target.value = '';
+        }
+
+        function confirmClearAll() { toggleMenu(); document.getElementById('clear-all-modal').classList.remove('hidden'); }
+        function proceedClearAll() {
+            objectsData = [];
+            saveDataToStorage();
+            updateStatistics();
+            applyFilters();
+            closeClearAllModal();
+            showToast('Đã xóa toàn bộ dữ liệu!', 'success');
+        }
+        function closeClearAllModal() { document.getElementById('clear-all-modal').classList.add('hidden'); }
+        function scrollToTop() { window.scrollTo({ top: 0, behavior: 'smooth' }); }
+
+        function showToast(msg, type='success') {
+            const t = document.getElementById('toast');
+            document.getElementById('toast-message').innerText = msg;
+            t.classList.remove('hidden');
+            setTimeout(() => t.classList.add('hidden'), 2500);
+        }
+    </script>
 </body>
 </html>
