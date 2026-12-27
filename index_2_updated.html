@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phần Mềm Quản Lý Đối Tượng</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        .card-shadow { box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .stat-card { transition: all 0.2s ease; cursor: pointer; user-select: none; }
+        .stat-card:hover { transform: translateY(-2px); box-shadow: 0 4px 10px rgba(0,0,0,0.08); }
+        .stat-card.active-filter { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2); }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col justify-between">
+    <!-- PASSWORD MODAL -->
+    <div id="auth-modal" class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl max-w-md w-full p-6 shadow-2xl">
+            <div class="text-center mb-6">
+                <div class="bg-blue-100 text-blue-600 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-3 text-2xl">
+                    <i class="fa-solid fa-shield-halved"></i>
+                </div>
+                <h2 class="text-2xl font-bold text-slate-900">Đăng Nhập Hệ Thống</h2>
+                <p class="text-sm text-slate-500 mt-1">Phần mềm Quản Lý Đối Tượng</p>
+                <div id="auth-live-clock" class="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-200 px-3 py-1 rounded-full">
+                    <i class="fa-regular fa-clock"></i> <span>Đang tải thời gian...</span>
+                </div>
+            </div>
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-slate-700 mb-1">Mật khẩu truy cập</label>
+                <div class="flex gap-2">
+                    <input type="password" id="password-input" value="Dancu@123" placeholder="Nhập mật khẩu..." class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    <button type="button" onclick="autofillAndLogin()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-lg transition text-sm flex items-center gap-1.5 shrink-0 font-medium">
+                        <i class="fa-solid fa-arrow-right-to-bracket"></i> Vào ngay
+                    </button>
+                </div>
+                <p class="text-xs text-slate-500 mt-1">Mật khẩu mặc định: <span class="font-semibold text-blue-600">Dancu@123</span></p>
+            </div>
+            <div id="auth-error" class="text-red-500 text-sm mb-4 hidden">Mật khẩu không chính xác. Vui lòng thử lại.</div>
+            <button type="button" onclick="autofillAndLogin()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 rounded-lg transition duration-200">
+                Truy Cập Hệ Thống
+            </button>
+        </div>
+    </div>
+
+    <!-- MAIN APP CONTAINER -->
+    <div id="app-container" class="hidden flex-1 flex flex-col">
+        <header class="bg-blue-800 text-white shadow-lg sticky top-0 z-40">
+            <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center gap-3">
+                <div class="flex items-center space-x-3">
+                    <div class="bg-blue-700 p-2 rounded-lg">
+                        <i class="fa-solid fa-users-gear text-xl"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-lg md:text-xl font-bold tracking-wide">QUẢN LÝ ĐỐI TƯỢNG</h1>
+                        <div class="flex flex-wrap items-center gap-2 mt-0.5">
+                            <span id="header-live-clock" class="text-[11px] text-blue-100 bg-blue-900/60 px-2 py-0.5 rounded">🕒 Đang tải...</span>
+                            <span id="header-last-updated" class="text-[11px] text-amber-200 bg-blue-900/60 px-2 py-0.5 rounded">🔄 Cập nhật đến: Chưa có dữ liệu</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="openAddModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-sm px-3 py-2 rounded-lg font-medium flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-user-plus"></i> <span class="hidden sm:inline">Thêm đối tượng</span>
+                    </button>
+                    <button onclick="openQRScanModal()" class="bg-purple-600 hover:bg-purple-700 text-white text-sm px-3 py-2 rounded-lg font-medium flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-qrcode"></i> <span class="hidden sm:inline">Quét QR CCCD</span>
+                    </button>
+                    <div class="relative inline-block text-left">
+                        <button onclick="toggleMenu()" class="bg-blue-700 hover:bg-blue-600 text-white text-sm px-3 py-2 rounded-lg font-medium flex items-center gap-1.5 transition">
+                            <i class="fa-solid fa-bars"></i> Menu <i class="fa-solid fa-chevron-down text-xs"></i>
+                        </button>
+                        <div id="dropdown-menu" class="hidden absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-xl border border-slate-200 z-50 py-1 text-slate-700">
+                            <button onclick="openQRScanModal()" class="w-full text-left px-4 py-2.5 text-sm hover:bg-slate-100 flex items-center gap-2"><i class="fa-solid fa-qrcode text-purple-600 w-5"></i> Quét QR CCCD</button>
+                            <button onclick="triggerImportExcel()" class="w-full text-left px-4 py-2.5 text-sm hover:bg-slate-100 flex items-center gap-2"><i class="fa-solid fa-file-excel text-emerald-600 w-5"></i> Nhập Excel</button>
+                            <button onclick="exportExcel()" class="w-full text-left px-4 py-2.5 text-sm hover:bg-slate-100 flex items-center gap-2"><i class="fa-solid fa-file-arrow-down text-blue-600 w-5"></i> Xuất Excel</button>
+                            <button onclick="backupJSON()" class="w-full text-left px-4 py-2.5 text-sm hover:bg-slate-100 flex items-center gap-2"><i class="fa-solid fa-database text-purple-600 w-5"></i> Sao lưu JSON</button>
+                            <button onclick="triggerRestoreJSON()" class="w-full text-left px-4 py-2.5 text-sm hover:bg-slate-100 flex items-center gap-2"><i class="fa-solid fa-rotate-left text-amber-600 w-5"></i> Khôi phục JSON</button>
+                            <button onclick="openChangePasswordModal()" class="w-full text-left px-4 py-2.5 text-sm hover:bg-slate-100 flex items-center gap-2"><i class="fa-solid fa-key text-blue-600 w-5"></i> Đổi mật khẩu</button>
+                            <div class="border-t border-slate-100 my-1"></div>
+                            <button onclick="confirmClearAll()" class="w-full text-left px-4 py-2.5 text-sm hover:bg-red-50 text-red-600 flex items-center gap-2"><i class="fa-solid fa-trash-can w-5"></i> Xóa toàn bộ dữ liệu</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <input type="file" id="excel-file-input" accept=".xlsx, .xls" class="hidden" onchange="handleExcelImport(event)">
+        <input type="file" id="json-file-input" accept=".json" class="hidden" onchange="handleJSONRestore(event)">
+
+        <main class="max-w-7xl mx-auto px-4 py-6 w-full flex-1">
+            <div class="bg-white rounded-2xl p-4 md:p-6 card-shadow mb-6">
+                <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider"><i class="fa-solid fa-filter text-blue-600 mr-1"></i> Bấm vào mục thống kê để lọc nhanh theo diện</span>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button id="btn-con-han-quan-ly" onclick="toggleConHanQuanLy()" class="bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-xs font-bold px-3 py-1.5 rounded-lg transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-hourglass-half"></i> Đối tượng nào còn hạn quản lý (<span id="stat-con-han">0</span>)
+                        </button>
+                        <button id="reset-category-btn" onclick="resetAllFilters()" class="hidden text-xs text-blue-600 hover:text-blue-800 font-semibold underline">
+                            Hiển thị tất cả
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 mb-6">
+                    <div id="card-filter-all" onclick="setCategoryFilter('all')" class="stat-card active-filter ring-2 ring-blue-600 bg-blue-50 p-3 rounded-xl border border-blue-200 text-center">
+                        <div class="text-[11px] text-blue-700 font-semibold uppercase leading-tight">Tổng số</div>
+                        <div id="stat-total" class="text-xl font-bold text-blue-900 mt-1">0</div>
+                    </div>
+                    <div id="card-filter-caitao" onclick="setCategoryFilter('caitao')" class="stat-card bg-cyan-50 p-3 rounded-xl border border-cyan-100 text-center">
+                        <div class="text-[11px] text-cyan-700 font-semibold uppercase leading-tight">Cải tạo không giam giữ</div>
+                        <div id="stat-caitao" class="text-xl font-bold text-cyan-900 mt-1">0</div>
+                    </div>
+                    <div id="card-filter-thathuoc" onclick="setCategoryFilter('thathuoc')" class="stat-card bg-indigo-50 p-3 rounded-xl border border-indigo-100 text-center">
+                        <div class="text-[11px] text-indigo-700 font-semibold uppercase leading-tight">Tha tù trước thời hạn có điều kiện</div>
+                        <div id="stat-thathuoc" class="text-xl font-bold text-indigo-900 mt-1">0</div>
+                    </div>
+                    <div id="card-filter-hoan" onclick="setCategoryFilter('hoan')" class="stat-card bg-purple-50 p-3 rounded-xl border border-purple-100 text-center">
+                        <div class="text-[11px] text-purple-700 font-semibold uppercase leading-tight">Hoãn chấp hành án phạt tù</div>
+                        <div id="stat-hoan" class="text-xl font-bold text-purple-900 mt-1">0</div>
+                    </div>
+                    <div id="card-filter-camdi" onclick="setCategoryFilter('camdi')" class="stat-card bg-rose-50 p-3 rounded-xl border border-rose-100 text-center">
+                        <div class="text-[11px] text-rose-700 font-semibold uppercase leading-tight">Cấm đi khỏi nơi cư trú</div>
+                        <div id="stat-camdi" class="text-xl font-bold text-rose-900 mt-1">0</div>
+                    </div>
+                    <div id="card-filter-chap_hanh_xong" onclick="setCategoryFilter('chap_hanh_xong')" class="stat-card bg-emerald-50 p-3 rounded-xl border border-emerald-100 text-center">
+                        <div class="text-[11px] text-emerald-700 font-semibold uppercase leading-tight">Chấp hành xong hình phạt tù</div>
+                        <div id="stat-chap_hanh_xong" class="text-xl font-bold text-emerald-900 mt-1">0</div>
+                    </div>
+                    <div id="card-filter-an_treo" onclick="setCategoryFilter('an_treo')" class="stat-card bg-sky-50 p-3 rounded-xl border border-sky-200 text-center">
+                        <div class="text-[11px] text-sky-700 font-semibold uppercase leading-tight">Tù cho hưởng án treo</div>
+                        <div id="stat-an_treo" class="text-xl font-bold text-sky-900 mt-1">0</div>
+                    </div>
+                    <div id="card-filter-truy_na" onclick="setCategoryFilter('truy_na')" class="stat-card bg-red-50 p-3 rounded-xl border border-red-200 text-center">
+                        <div class="text-[11px] text-red-700 font-semibold uppercase leading-tight">Đối tượng truy nã</div>
+                        <div id="stat-truy_na" class="text-xl font-bold text-red-900 mt-1">0</div>
+                    </div>
+                    <div id="card-filter-truong_giao_duong" onclick="setCategoryFilter('truong_giao_duong')" class="stat-card bg-amber-50 p-3 rounded-xl border border-amber-100 text-center">
+                        <div class="text-[11px] text-amber-700 font-semibold uppercase leading-tight">Trường giáo dưỡng về</div>
+                        <div id="stat-truong_giao_duong" class="text-xl font-bold text-amber-900 mt-1">0</div>
+                    </div>
+                    <div id="card-filter-sau_cai_nghien" onclick="setCategoryFilter('sau_cai_nghien')" class="stat-card bg-teal-50 p-3 rounded-xl border border-teal-100 text-center">
+                        <div class="text-[11px] text-teal-700 font-semibold uppercase leading-tight">Quản lý sau cai nghiện</div>
+                        <div id="stat-sau_cai_nghien" class="text-xl font-bold text-teal-900 mt-1">0</div>
+                    </div>
+                    <div id="card-filter-ma_tuy" onclick="setCategoryFilter('ma_tuy')" class="stat-card bg-orange-50 p-3 rounded-xl border border-orange-100 text-center sm:col-span-2 md:col-span-2 lg:col-span-2">
+                        <div class="text-[11px] text-orange-700 font-semibold uppercase leading-tight">Đối tượng sử dụng ma túy</div>
+                        <div id="stat-ma_tuy" class="text-xl font-bold text-orange-900 mt-1">0</div>
+                    </div>
+                </div>
+
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 mb-6">
+                    <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+                        <h4 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                            <i class="fa-solid fa-chart-pie text-blue-600"></i> Thống Kê Riêng Theo Tội Danh:
+                            <span id="crime-breakdown-title" class="text-blue-700 underline">Tất cả đối tượng</span>
+                        </h4>
+                        <div class="flex items-center gap-2">
+                            <label for="crime-category-select" class="text-xs font-semibold text-slate-600">Chọn diện:</label>
+                            <select id="crime-category-select" onchange="setCategoryFilter(this.value)" class="text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-semibold text-slate-700 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                                <option value="all">Tổng số (Tất cả diện)</option>
+                                <option value="caitao">Cải tạo không giam giữ</option>
+                                <option value="thathuoc">Tha tù trước thời hạn có điều kiện</option>
+                                <option value="hoan">Hoãn chấp hành án phạt tù</option>
+                                <option value="camdi">Cấm đi khỏi nơi cư trú</option>
+                                <option value="chap_hanh_xong">Chấp hành xong hình phạt tù</option>
+                                <option value="an_treo">Tù cho hưởng án treo</option>
+                                <option value="truy_na">Đối tượng truy nã</option>
+                                <option value="truong_giao_duong">Trường giáo dưỡng về</option>
+                                <option value="sau_cai_nghien">Quản lý sau cai nghiện</option>
+                                <option value="ma_tuy">Đối tượng sử dụng ma túy</option>
+                            </select>
+                            <button id="clear-crime-filter-btn" onclick="clearCrimeFilter()" class="hidden text-xs bg-rose-100 text-rose-700 hover:bg-rose-200 font-semibold px-2.5 py-1 rounded-lg transition">
+                                Bỏ lọc tội danh
+                            </button>
+                        </div>
+                    </div>
+                    <div id="crime-breakdown-list" class="flex flex-wrap gap-2"></div>
+                </div>
+
+                <div class="relative">
+                    <span class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400">
+                        <i class="fa-solid fa-magnifying-glass text-lg"></i>
+                    </span>
+                    <input type="text" id="search-input" oninput="applyFilters()" placeholder="Tìm kiếm theo Họ tên, Số điện thoại, Địa chỉ, Căn cước, Tổ dân phố, Tội danh..." class="w-full pl-12 pr-10 py-3.5 bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:bg-white focus:outline-none text-sm md:text-base">
+                    <button id="clear-search" onclick="clearSearch()" class="hidden absolute inset-y-0 right-0 pr-4 flex items-center text-slate-400 hover:text-slate-600">
+                        <i class="fa-solid fa-xmark text-lg"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl card-shadow overflow-hidden">
+                <div class="px-6 py-4 border-b border-slate-200 flex flex-wrap justify-between items-center gap-2 bg-slate-50">
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h3 class="font-bold text-slate-800 text-lg flex items-center gap-2">
+                                <i class="fa-solid fa-id-card-clip text-blue-600"></i> Danh Sách Đối Tượng
+                            </h3>
+                            <span id="active-category-badge" class="hidden text-xs bg-amber-100 text-amber-800 border border-amber-300 font-bold px-2.5 py-0.5 rounded-full flex items-center gap-1.5">
+                                <span id="active-category-label"></span>
+                                <button onclick="setCategoryFilter('all')" title="Bỏ lọc diện" class="hover:text-red-600"><i class="fa-solid fa-circle-xmark"></i></button>
+                            </span>
+                            <span id="active-crime-badge" class="hidden text-xs bg-indigo-100 text-indigo-800 border border-indigo-300 font-bold px-2.5 py-0.5 rounded-full flex items-center gap-1.5">
+                                <span id="active-crime-label"></span>
+                                <button onclick="clearCrimeFilter()" title="Bỏ lọc tội danh" class="hover:text-red-600"><i class="fa-solid fa-circle-xmark"></i></button>
+                            </span>
+                            <span id="active-conhan-badge" class="hidden text-xs bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold px-2.5 py-0.5 rounded-full flex items-center gap-1.5">
+                                <span>Còn hạn quản lý</span>
+                                <button onclick="toggleConHanQuanLy()" title="Bỏ lọc còn hạn" class="hover:text-red-600"><i class="fa-solid fa-circle-xmark"></i></button>
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-0.5">Nhấn vào từng đối tượng để xem hồ sơ chi tiết</p>
+                    </div>
+                    <span id="list-count-badge" class="text-xs bg-blue-100 text-blue-800 font-semibold px-2.5 py-1 rounded-full">0 đối tượng</span>
+                </div>
+
+                <div class="hidden md:block overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-100 text-slate-700 text-xs uppercase font-semibold border-b border-slate-200">
+                                <th class="py-3.5 px-4 w-16 text-center">STT</th>
+                                <th class="py-3.5 px-4">Họ và tên</th>
+                                <th class="py-3.5 px-4">Số điện thoại</th>
+                                <th class="py-3.5 px-4">Địa chỉ</th>
+                                <th class="py-3.5 px-4 text-center w-36">Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody id="desktop-table-body" class="divide-y divide-slate-200 text-sm"></tbody>
+                    </table>
+                </div>
+
+                <div class="md:hidden divide-y divide-slate-200" id="mobile-card-list"></div>
+                <div id="empty-state" class="hidden py-16 text-center">
+                    <div class="text-slate-300 text-5xl mb-3"><i class="fa-solid fa-folder-open"></i></div>
+                    <p class="text-slate-500 font-medium">Không tìm thấy đối tượng nào phù hợp</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- MODALS (Detail, Form, QR, Password, Camera, Import, Clear All, Toast) -->
+    <div id="detail-modal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center p-2 md:p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl max-w-4xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden my-auto">
+            <div class="bg-blue-800 text-white px-6 py-4 flex justify-between items-center">
+                <h3 class="text-lg font-bold flex items-center gap-2"><i class="fa-solid fa-address-card"></i> Chi Tiết Đối Tượng</h3>
+                <div class="flex items-center gap-2">
+                    <button onclick="copyCurrentDetailText()" class="bg-blue-700 hover:bg-blue-600 text-white text-xs px-3 py-1.5 rounded-lg font-medium flex items-center gap-1.5 transition"><i class="fa-regular fa-copy"></i> Sao chép TT</button>
+                    <button onclick="closeDetailModal()" class="text-blue-200 hover:text-white text-xl p-1"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+            </div>
+            <div id="detail-content" class="p-4 md:p-6 overflow-y-auto flex-1 space-y-5 bg-slate-50"></div>
+            <div class="bg-white border-t border-slate-200 px-6 py-3 flex justify-end gap-3">
+                <button onclick="editCurrentDetail()" class="bg-blue-600 hover:bg-blue-700 text-white text-sm px-4 py-2 rounded-lg font-medium flex items-center gap-1.5 transition"><i class="fa-solid fa-pen-to-square"></i> Chỉnh sửa</button>
+                <button onclick="closeDetailModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-sm px-4 py-2 rounded-lg font-medium transition">Đóng</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="form-modal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center p-2 md:p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl max-w-5xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden my-auto">
+            <div class="bg-blue-800 text-white px-6 py-4 flex justify-between items-center">
+                <h3 id="form-modal-title" class="text-lg font-bold flex items-center gap-2"><i class="fa-solid fa-user-plus"></i> Thêm Đối Tượng Mới</h3>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="openQRScanModal()" class="bg-purple-600 hover:bg-purple-700 text-white text-xs px-3 py-1.5 rounded-lg font-medium flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-qrcode"></i> Quét QR điền nhanh
+                    </button>
+                    <button onclick="closeFormModal()" class="text-blue-200 hover:text-white text-xl p-1"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+            </div>
+            <form id="object-form" onsubmit="saveObjectForm(event)" class="flex-1 overflow-y-auto p-4 md:p-6 space-y-6 bg-slate-50">
+                <input type="hidden" id="edit-index" value="-1">
+                <div class="bg-white p-4 rounded-xl border border-slate-200 flex flex-col sm:flex-row items-center gap-4">
+                    <div class="w-24 h-28 bg-slate-100 rounded-lg border border-slate-300 flex items-center justify-center overflow-hidden shrink-0 relative">
+                        <img id="preview-photo" src="" class="w-full h-full object-cover hidden" alt="Ảnh đối tượng">
+                        <div id="no-photo-text" class="text-xs text-slate-400 text-center p-2"><i class="fa-solid fa-camera text-xl mb-1"></i><br>Chưa có ảnh</div>
+                    </div>
+                    <div class="flex-1 w-full space-y-2">
+                        <label class="block text-sm font-semibold text-slate-700">Ảnh nhận diện đối tượng</label>
+                        <div class="flex flex-wrap gap-2">
+                            <label class="bg-blue-600 hover:bg-blue-700 text-white text-xs px-3.5 py-2 rounded-lg font-medium cursor-pointer transition flex items-center gap-1.5">
+                                <i class="fa-solid fa-folder-open"></i> Chọn từ thư viện
+                                <input type="file" id="photo-file-input" accept="image/*" onchange="handlePhotoUpload(event)" class="hidden">
+                            </label>
+                            <button type="button" onclick="openCameraModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-3.5 py-2 rounded-lg font-medium transition flex items-center gap-1.5">
+                                <i class="fa-solid fa-camera"></i> Chụp trực tiếp
+                            </button>
+                            <button type="button" onclick="clearPhoto()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs px-3 py-2 rounded-lg font-medium transition">Xóa ảnh</button>
+                        </div>
+                        <input type="hidden" id="form-photo-base64" name="photo">
+                    </div>
+                </div>
+                <div class="bg-white p-4 rounded-xl border border-slate-200 space-y-3">
+                    <h4 class="font-bold text-blue-800 text-sm border-b pb-2 flex items-center gap-2"><i class="fa-solid fa-user"></i> Thông Tin Cá Nhân, Cư Trú & Tiền Sự</h4>
+                    <div id="form-fields-container" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4"></div>
+                </div>
+                <div class="bg-white p-4 rounded-xl border border-slate-200 space-y-4">
+                    <div class="flex flex-wrap justify-between items-center gap-2 border-b pb-2">
+                        <div class="flex items-center gap-2">
+                            <h4 class="font-bold text-blue-800 text-sm flex items-center gap-2"><i class="fa-solid fa-clock-rotate-left"></i> Lịch Sử Vi Phạm (Tiền Án)</h4>
+                            <span id="form-tien-an-badge" class="text-xs bg-blue-100 text-blue-800 font-bold px-2.5 py-0.5 rounded-full">Số tiền án: 1</span>
+                        </div>
+                        <button type="button" onclick="addViolationRow()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs px-3 py-1.5 rounded-lg font-medium flex items-center gap-1.5 transition">
+                            <i class="fa-solid fa-plus"></i> Thêm lần vi phạm tiếp theo
+                        </button>
+                    </div>
+                    <div id="violations-container" class="space-y-4"></div>
+                </div>
+                <div class="flex justify-end gap-3 pt-4 border-t border-slate-200">
+                    <button type="button" onclick="closeFormModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-5 py-2.5 rounded-xl font-medium transition">Hủy bỏ</button>
+                    <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2.5 rounded-xl font-medium transition flex items-center gap-2"><i class="fa-solid fa-floppy-disk"></i> Lưu dữ liệu</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="qr-modal" class="fixed inset-0 bg-black/85 z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl flex flex-col items-center">
+            <div class="w-full flex justify-between items-center mb-4">
+                <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2"><i class="fa-solid fa-qrcode text-purple-600"></i> Quét Mã QR Căn Cước</h3>
+                <button onclick="closeQRScanModal()" class="text-slate-400 hover:text-slate-700 text-xl"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div id="qr-reader" class="w-full rounded-xl overflow-hidden bg-slate-900 aspect-square flex items-center justify-center"></div>
+            <div class="w-full mt-4 space-y-2">
+                <label class="w-full bg-purple-600 hover:bg-purple-700 text-white font-medium py-2.5 px-4 rounded-xl text-center cursor-pointer block transition text-sm">
+                    <i class="fa-solid fa-image"></i> Tải ảnh chứa mã QR lên
+                    <input type="file" accept="image/*" class="hidden" onchange="scanQRFromFile(event)">
+                </label>
+                <button type="button" onclick="closeQRScanModal()" class="w-full bg-slate-200 hover:bg-slate-300 text-slate-700 font-medium py-2.5 rounded-xl transition text-sm">Đóng</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="change-password-modal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
+            <h3 class="text-xl font-bold text-slate-900 text-center mb-4">Đổi Mật Khẩu Hệ Thống</h3>
+            <form onsubmit="submitChangePassword(event)" class="space-y-4">
+                <input type="password" id="old-password" required placeholder="Mật khẩu hiện tại..." class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm">
+                <input type="password" id="new-password" required placeholder="Mật khẩu mới..." class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm">
+                <input type="password" id="confirm-password" required placeholder="Xác nhận mật khẩu mới..." class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm">
+                <div id="change-pwd-error" class="text-red-500 text-xs hidden"></div>
+                <div class="flex gap-3 pt-2">
+                    <button type="button" onclick="closeChangePasswordModal()" class="flex-1 bg-slate-200 text-slate-700 py-2.5 rounded-xl font-medium">Hủy bỏ</button>
+                    <button type="submit" class="flex-1 bg-blue-600 text-white py-2.5 rounded-xl font-medium">Xác nhận đổi</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="camera-modal" class="fixed inset-0 bg-black/80 z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-2xl flex flex-col items-center">
+            <h3 class="text-lg font-bold text-slate-900 mb-3">Chụp ảnh trực tiếp</h3>
+            <video id="camera-video" autoplay playsinline class="w-full rounded-xl bg-black aspect-[4/3] object-cover"></video>
+            <canvas id="camera-canvas" class="hidden"></canvas>
+            <div class="flex gap-3 mt-4 w-full">
+                <button type="button" onclick="capturePhoto()" class="flex-1 bg-emerald-600 text-white font-medium py-2.5 rounded-xl">Chụp ảnh</button>
+                <button type="button" onclick="closeCameraModal()" class="bg-slate-200 text-slate-700 px-5 font-medium py-2.5 rounded-xl">Đóng</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="import-modal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
+            <h3 class="text-xl font-bold text-slate-900 text-center mb-2">Xác Nhận Nhập Excel</h3>
+            <p id="import-info-text" class="text-sm text-slate-600 text-center mb-5"></p>
+            <div class="space-y-3">
+                <button onclick="processExcelImport('override')" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-medium py-2.5 rounded-xl">Ghi đè toàn bộ dữ liệu</button>
+                <button onclick="processExcelImport('append')" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 rounded-xl">Thêm tiếp vào dữ liệu</button>
+                <button onclick="closeImportModal()" class="w-full bg-slate-200 text-slate-700 font-medium py-2.5 rounded-xl">Hủy bỏ</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="clear-all-modal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl text-center">
+            <h3 class="text-xl font-bold text-slate-900 mb-2">CẢNH BÁO XÓA TOÀN BỘ</h3>
+            <p class="text-sm text-slate-600 mb-5">Bạn có chắc chắn muốn xóa toàn bộ dữ liệu đối tượng không?</p>
+            <div class="space-y-3">
+                <button onclick="proceedClearAll()" class="w-full bg-red-600 text-white font-medium py-2.5 rounded-xl">Xác nhận xóa</button>
+                <button onclick="closeClearAllModal()" class="w-full bg-slate-200 text-slate-700 font-medium py-2.5 rounded-xl">Hủy bỏ</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-900/90 text-white px-5 py-3 rounded-xl shadow-2xl z-50 hidden text-sm font-medium">
+        <span id="toast-message">Thành công!</span>
+    </div>
+
+    <script>
+        const columnsSchema = [
+            'TT', 'Họ tên', 'Tên khác', 'Ngày sinh', 'Giới tính', 'Quê quán', 'Dân tộc', 'Tôn giáo',
+            'Căn cước', 'Ngày cấp CC', 'Số ĐTDĐ', 'Thường trú', 'Nơi cư trú', 'TDP',
+            'Tiền án', 'Tiền sự', 'Nghề nghiệp', 'Sử dụng ma tuý loại', 'Năm bắt đầu sử dụng',
+            'Tên Cha', 'Tên Mẹ', 'Ghi chú'
+        ];
+        const categoryLabels = {
+            'all': 'Tất cả đối tượng', 'caitao': 'Cải tạo không giam giữ', 'thathuoc': 'Tha tù trước thời hạn có điều kiện',
+            'hoan': 'Hoãn chấp hành án phạt tù', 'camdi': 'Cấm đi khỏi nơi cư trú', 'chap_hanh_xong': 'Chấp hành xong hình phạt tù',
+            'an_treo': 'Tù cho hưởng án treo', 'truy_na': 'Đối tượng truy nã', 'truong_giao_duong': 'Trường giáo dưỡng về',
+            'sau_cai_nghien': 'Quản lý sau cai nghiện', 'ma_tuy': 'Đối tượng sử dụng ma túy'
+        };
+        let objectsData = [], filteredData = [], currentCategoryFilter = 'all', currentCrimeFilter = '';
+        let filterConHanQuanLy = false, currentDetailIndex = -1, tempImportedData = [], mediaStream = null, html5QrCode = null;
+
+        function formatClockVN(d = new Date()) {
+            const days = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+            const p = n => String(n).padStart(2, '0');
+            return `${days[d.getDay()]}, ${p(d.getDate())}/${p(d.getMonth()+1)}/${d.getFullYear()} - ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+        }
+        function updateClocksAndLastUpdated() {
+            const nowStr = formatClockVN(new Date());
+            const a = document.getElementById('auth-live-clock');
+            if (a) a.innerHTML = `<i class="fa-regular fa-clock"></i> <span>${nowStr}</span>`;
+            const h = document.getElementById('header-live-clock');
+            if (h) h.innerText = `🕒 ${nowStr}`;
+            const u = localStorage.getItem('quan_ly_doi_tuong_last_updated');
+            const hu = document.getElementById('header-last-updated');
+            if (hu) hu.innerText = u ? `🔄 Cập nhật đến: ${u}` : '🔄 Cập nhật đến: Chưa có dữ liệu';
+        }
+        setInterval(updateClocksAndLastUpdated, 1000);
+        updateClocksAndLastUpdated();
+
+        function getSystemPassword() { return localStorage.getItem('system_password') || 'Dancu@123'; }
+        function autofillAndLogin() {
+            if (document.getElementById('password-input').value === getSystemPassword()) {
+                sessionStorage.setItem('isLoggedIn', 'true');
+                document.getElementById('auth-modal').classList.add('hidden');
+                document.getElementById('app-container').classList.remove('hidden');
+                loadData();
+                showToast('Đăng nhập thành công!');
+            } else {
+                document.getElementById('auth-error').classList.remove('hidden');
+            }
+        }
+        window.onload = () => {
+            if (sessionStorage.getItem('isLoggedIn') === 'true') {
+                document.getElementById('auth-modal').classList.add('hidden');
+                document.getElementById('app-container').classList.remove('hidden');
+                loadData();
+            }
+        };
+
+        function saveDataToStorage() {
+            try {
+                localStorage.setItem('quan_ly_doi_tuong_data', JSON.stringify(objectsData));
+                localStorage.setItem('quan_ly_doi_tuong_last_updated', formatClockVN(new Date()));
+                updateClocksAndLastUpdated();
+            } catch (e) {}
+        }
+        function loadData() {
+            try {
+                const s = localStorage.getItem('quan_ly_doi_tuong_data');
+                objectsData = s ? JSON.parse(s) : [];
+            } catch (e) { objectsData = []; }
+            updateStatistics();
+            applyFilters();
+        }
+
+        function normalizeText(s) { return !s ? '' : s.toString().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd'); }
+        function pad2(n) { return String(n).padStart(2, '0'); }
+        function isValidDMY(d, m, y) {
+            const day = +d, month = +m, year = +y;
+            if (year < 1900 || year > 2100 || month < 1 || month > 12 || day < 1 || day > 31) return false;
+            const c = new Date(year, month - 1, day);
+            return c.getFullYear() === year && c.getMonth() === month - 1 && c.getDate() === day;
+        }
+        function formatDateString(val) {
+            if (val === undefined || val === null || val === '') return '';
+            if (val instanceof Date && !isNaN(val.getTime())) return `${pad2(val.getDate())}/${pad2(val.getMonth()+1)}/${val.getFullYear()}`;
+            if (typeof val === 'number' && !isNaN(val)) {
+                const dt = new Date(1899, 11, 30 + Math.floor(val));
+                if (dt.getFullYear() >= 1900 && dt.getFullYear() <= 2100) return `${pad2(dt.getDate())}/${pad2(dt.getMonth()+1)}/${dt.getFullYear()}`;
+                return String(val);
+            }
+            let str = val.toString().trim();
+            const mYmd = str.match(/^(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})$/);
+            if (mYmd && isValidDMY(mYmd[3], mYmd[2], mYmd[1])) return `${pad2(mYmd[3])}/${pad2(mYmd[2])}/${mYmd[1]}`;
+            const mDmy = str.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/);
+            if (mDmy && isValidDMY(mDmy[1], mDmy[2], mDmy[3])) return `${pad2(mDmy[1])}/${pad2(mDmy[2])}/${mDmy[3]}`;
+            return str;
+        }
+        function parseDMYToDate(s) {
+            const f = formatDateString(s);
+            const m = f.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+            return m ? new Date(+m[3], +m[2]-1, +m[1]) : null;
+        }
+        function formatCANCUOC(v) {
+            if (!v && v !== 0) return '';
+            const s = v.toString().trim();
+            return /^\d{11}$/.test(s) ? '0' + s : s;
+        }
+        function getProp(obj, keys) {
+            if (!obj) return '';
+            for (const k of keys) {
+                for (const key in obj) {
+                    if (key.trim().toLowerCase() === k.trim().toLowerCase() && obj[key] !== undefined && obj[key] !== null && obj[key] !== '') return obj[key];
+                }
+            }
+            return '';
+        }
+        function calculateTienAn(obj) {
+            const c = Array.isArray(obj.violations) ? obj.violations.length : 0;
+            return c > 0 ? `${String(c).padStart(2, '0')} tiền án` : (getProp(obj, ['Tiền án']) || '0');
+        }
+        function normalizeNameKey(val) { return String(val || '').normalize('NFC').trim().toLowerCase().replace(/\s+/g, ' '); }
+        function normalizeDobKey(val) {
+            const f = formatDateString(val);
+            if (/^\d{2}\/\d{2}\/\d{4}$/.test(f)) return f;
+            const y = String(val || '').match(/(\d{4})/);
+            return y ? y[1] : String(val || '').trim().toLowerCase();
+        }
+        function parseDateScore(v) {
+            let maxTs = 0;
+            [v['Ngày ký Quyết định THA'], v['Ngày ký QĐ THA'], v['Ngày ký bản án'], v['Ngày ký BA'], v['Ngày bắt đầu chấp hành']].forEach(d => {
+                const dt = parseDMYToDate(d);
+                if (dt && dt.getTime() > maxTs) maxTs = dt.getTime();
+            });
+            return maxTs;
+        }
+        function violationKey(v) {
+            return [
+                String(v['Bản án số'] || '').trim().toLowerCase(),
+                formatDateString(v['Ngày ký bản án'] || v['Ngày ký BA'] || ''),
+                String(v['Quyết định thi hành án số'] || v['Quyết định THA số'] || '').trim().toLowerCase(),
+                formatDateString(v['Ngày ký Quyết định THA'] || v['Ngày ký QĐ THA'] || '')
+            ].join('|');
+        }
+        function mergeObjectRecords(existing, incoming) {
+            const merged = { ...existing };
+            columnsSchema.forEach(col => {
+                const valNew = incoming[col];
+                if (valNew !== undefined && valNew !== null && String(valNew).trim() !== '') {
+                    if (!merged[col] || String(merged[col]).trim() === '' || col === 'Tiền án') merged[col] = valNew;
+                }
+            });
+            if (!merged.photo && incoming.photo) merged.photo = incoming.photo;
+            const vMap = new Map();
+            const exList = Array.isArray(existing.violations) ? existing.violations : [];
+            const inList = Array.isArray(incoming.violations) ? incoming.violations : [];
+            [...exList, ...inList].forEach(v => {
+                if (!v || !Object.values(v).some(x => String(x || '').trim() !== '')) return;
+                const k = violationKey(v);
+                if (!vMap.has(k)) vMap.set(k, { ...v });
+                else {
+                    const prev = vMap.get(k);
+                    Object.keys(v).forEach(key => { if (String(v[key] || '').trim() !== '') prev[key] = v[key]; });
+                }
+            });
+            const sorted = Array.from(vMap.values()).sort((a, b) => parseDateScore(a) - parseDateScore(b));
+            merged.violations = sorted;
+            merged['Tiền án'] = calculateTienAn(merged);
+            if (sorted.length > 0) {
+                const latest = sorted[sorted.length - 1];
+                if (latest['Hình phạt chính']) merged['Hình phạt chính'] = latest['Hình phạt chính'];
+                if (latest['Tội danh']) merged['Tội danh'] = latest['Tội danh'];
+                if (latest['Ngày bắt đầu chấp hành']) merged['Ngày BĐ chấp hành'] = latest['Ngày bắt đầu chấp hành'];
+                if (latest['Ngày chấp hành xong']) merged['Ngày CHA xong'] = latest['Ngày chấp hành xong'];
+            }
+            return merged;
+        }
+        function deduplicateObjectsList(list) {
+            const map = new Map(), noKey = [];
+            let mergedCount = 0;
+            list.forEach(item => {
+                const nameKey = normalizeNameKey(getProp(item, ['Họ tên', 'Ho ten']));
+                const dobKey = normalizeDobKey(getProp(item, ['Ngày sinh', 'Năm sinh']));
+                const cccdKey = String(formatCANCUOC(getProp(item, ['Căn cước', 'CCCD'])) || '').trim();
+                const key = cccdKey ? `cccd:${cccdKey}` : ((nameKey && dobKey) ? `nd:${nameKey}|${dobKey}` : '');
+                if (!key) { noKey.push(item); return; }
+                if (map.has(key)) { mergedCount++; map.set(key, mergeObjectRecords(map.get(key), item)); }
+                else map.set(key, { ...item });
+            });
+            return { items: [...Array.from(map.values()), ...noKey], mergedCount };
+        }
+
+        function triggerImportExcel() { toggleMenu(); document.getElementById('excel-file-input').click(); }
+        function handleExcelImport(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = evt => {
+                try {
+                    const wb = XLSX.read(new Uint8Array(evt.target.result), { type: 'array', cellDates: false });
+                    const json = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '', raw: true });
+                    tempImportedData = json.map(item => {
+                        for (const key in item) {
+                            const kl = key.toLowerCase();
+                            if (kl.includes('ngày') || kl.includes('ngay')) item[key] = formatDateString(item[key]);
+                            if (kl.includes('căn cước') || kl.includes('cccd')) item[key] = formatCANCUOC(item[key]);
+                        }
+                        if (!item['Ngày sinh'] && item['Năm sinh']) item['Ngày sinh'] = formatDateString(item['Năm sinh']);
+                        const violations = [];
+                        for (let i = 1; i <= 10; i++) {
+                            const prefix = `Vi phạm ${i} - `;
+                            const bananso = item[prefix + 'Bản án số'] || '';
+                            const qd = item[prefix + 'Quyết định thi hành án số'] || item[prefix + 'Quyết định THA số'] || '';
+                            const hp = item[prefix + 'Hình phạt chính'] || (i === 1 ? (item['Hình phạt chính'] || '') : '');
+                            const td = item[prefix + 'Tội danh'] || (i === 1 ? (item['Tội danh'] || '') : '');
+                            if (bananso || qd || hp || td) {
+                                violations.push({
+                                    'Bản án số': bananso,
+                                    'Ngày ký bản án': formatDateString(item[prefix + 'Ngày ký bản án'] || item[prefix + 'Ngày ký BA'] || ''),
+                                    'TAND ký BA': item[prefix + 'TAND ký BA'] || item[prefix + 'TAND ký'] || '',
+                                    'Quyết định thi hành án số': qd,
+                                    'Ngày ký Quyết định THA': formatDateString(item[prefix + 'Ngày ký Quyết định THA'] || item[prefix + 'Ngày ký QĐ THA'] || ''),
+                                    'TAND ký QĐ THA': item[prefix + 'TAND ký QĐ THA'] || item[prefix + 'Đơn vị ký QĐ THA'] || '',
+                                    'Tội danh': td,
+                                    'Án phạt': item[prefix + 'Án phạt'] || '',
+                                    'Án phạt thử thách': item[prefix + 'Án phạt thử thách'] || '',
+                                    'Hình phạt chính': hp,
+                                    'Ngày bắt đầu chấp hành': formatDateString(item[prefix + 'Ngày bắt đầu chấp hành'] || (i === 1 ? (item['Ngày BĐ chấp hành'] || '') : '')),
+                                    'Ngày chấp hành xong': formatDateString(item[prefix + 'Ngày chấp hành xong'] || (i === 1 ? (item['Ngày CHA xong'] || '') : ''))
+                                });
+                            }
+                        }
+                        item.violations = violations;
+                        item['Tiền án'] = calculateTienAn(item);
+                        return item;
+                    });
+                    document.getElementById('import-info-text').innerText = `Đã đọc thành công ${tempImportedData.length} dòng dữ liệu từ file Excel. Bạn muốn thực hiện thao tác nào?`;
+                    document.getElementById('import-modal').classList.remove('hidden');
+                } catch (err) { showToast('Lỗi đọc file Excel!'); }
+            };
+            reader.readAsArrayBuffer(file);
+            e.target.value = '';
+        }
+        function processExcelImport(mode) {
+            const combined = mode === 'override' ? tempImportedData : [...objectsData, ...tempImportedData];
+            const res = deduplicateObjectsList(combined);
+            objectsData = res.items;
+            saveDataToStorage();
+            updateStatistics();
+            applyFilters();
+            closeImportModal();
+            showToast(res.mergedCount > 0 ? `Nhập Excel thành công! Đã tự động gộp & cập nhật ${res.mergedCount} hồ sơ trùng.` : 'Nhập dữ liệu Excel thành công!');
+        }
+        function closeImportModal() { document.getElementById('import-modal').classList.add('hidden'); }
+        function toggleMenu() { document.getElementById('dropdown-menu').classList.toggle('hidden'); }
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            document.getElementById('toast-message').innerText = msg;
+            t.classList.remove('hidden');
+            setTimeout(() => t.classList.add('hidden'), 2600);
+        }
+        function updateStatistics() { document.getElementById('stat-total').innerText = objectsData.length; }
+        function applyFilters() {
+            const q = normalizeText(document.getElementById('search-input').value);
+            filteredData = objectsData.filter(o => !q || JSON.stringify(o).toLowerCase().includes(q));
+            renderObjects();
+        }
+        function renderObjects() {
+            const tbody = document.getElementById('desktop-table-body');
+            const cardList = document.getElementById('mobile-card-list');
+            tbody.innerHTML = ''; cardList.innerHTML = '';
+            document.getElementById('list-count-badge').innerText = `${filteredData.length} đối tượng`;
+            filteredData.forEach((obj, idx) => {
+                const name = getProp(obj, ['Họ tên']) || 'Chưa cập nhật';
+                const phone = getProp(obj, ['Số ĐTDĐ']) || 'Chưa cập nhật';
+                const addr = getProp(obj, ['Thường trú']) || 'Chưa cập nhật';
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-blue-50/50 cursor-pointer';
+                tr.onclick = () => showDetail(objectsData.indexOf(obj));
+                tr.innerHTML = `<td class="py-3 px-4 text-center">${idx+1}</td><td class="py-3 px-4 font-bold">${name}</td><td class="py-3 px-4">${phone}</td><td class="py-3 px-4">${addr}</td><td class="py-3 px-4 text-center"><button class="text-blue-600 font-semibold">Xem</button></td>`;
+                tbody.appendChild(tr);
+                const div = document.createElement('div');
+                div.className = 'p-4';
+                div.onclick = () => showDetail(objectsData.indexOf(obj));
+                div.innerHTML = `<div class="font-bold">${name}</div><div class="text-xs text-slate-600">${phone} — ${addr}</div>`;
+                cardList.appendChild(div);
+            });
+        }
+        function showDetail(index) {
+            currentDetailIndex = index;
+            const obj = objectsData[index];
+            const vs = obj.violations || [];
+            const vHtml = vs.map((v, i) => `<div class="p-3 bg-slate-50 rounded-lg border text-xs mb-2"><b>Lần ${i+1}:</b> BA số ${v['Bản án số']||'-'} (${v['Ngày ký bản án']||'-'}) | QĐ THA số ${v['Quyết định thi hành án số']||'-'} (${v['Ngày ký Quyết định THA']||'-'}) | Tội danh: ${v['Tội danh']||'-'} | Hình phạt: ${v['Hình phạt chính']||'-'}</div>`).join('');
+            document.getElementById('detail-content').innerHTML = `<div class="bg-white p-4 rounded-xl border space-y-2"><h4 class="text-xl font-bold">${getProp(obj,['Họ tên'])}</h4><p class="text-sm">Ngày sinh: ${getProp(obj,['Ngày sinh'])} | Tiền án: ${calculateTienAn(obj)}</p><div class="mt-3">${vHtml || 'Chưa có lịch sử vi phạm'}</div></div>`;
+            document.getElementById('detail-modal').classList.remove('hidden');
+        }
+        function closeDetailModal() { document.getElementById('detail-modal').classList.add('hidden'); }
+        function openAddModal() { document.getElementById('form-modal').classList.remove('hidden'); buildFormFields({}); renderViolationsForm([{}]); }
+        function closeFormModal() { document.getElementById('form-modal').classList.add('hidden'); }
+        function buildFormFields(data) {
+            const c = document.getElementById('form-fields-container');
+            c.innerHTML = columnsSchema.map(col => `<div><label class="block text-xs font-semibold mb-1">${col}</label><input type="text" name="${col}" value="${data[col]||''}" class="w-full px-3 py-2 border rounded-xl text-sm"></div>`).join('');
+        }
+        function renderViolationsForm(vs) {
+            const c = document.getElementById('violations-container');
+            c.innerHTML = vs.map((v, i) => `<div class="violation-row p-3 bg-slate-50 rounded-xl border grid grid-cols-1 sm:grid-cols-3 gap-2"><input name="v_bananso" value="${v['Bản án số']||''}" placeholder="Bản án số" class="px-2 py-1.5 border rounded text-sm"><input name="v_ngaykyba" value="${v['Ngày ký bản án']||''}" placeholder="Ngày ký BA" class="px-2 py-1.5 border rounded text-sm"><input name="v_qdthaso" value="${v['Quyết định thi hành án số']||''}" placeholder="Số QĐ THA" class="px-2 py-1.5 border rounded text-sm"><input name="v_ngaykyqd" value="${v['Ngày ký Quyết định THA']||''}" placeholder="Ngày ký QĐ THA" class="px-2 py-1.5 border rounded text-sm"><input name="v_toidanh" value="${v['Tội danh']||''}" placeholder="Tội danh" class="px-2 py-1.5 border rounded text-sm"><input name="v_hinhphatchinh" value="${v['Hình phạt chính']||''}" placeholder="Hình phạt chính" class="px-2 py-1.5 border rounded text-sm"></div>`).join('');
+        }
+        function addViolationRow() {
+            const c = document.getElementById('violations-container');
+            c.insertAdjacentHTML('beforeend', `<div class="violation-row p-3 bg-slate-50 rounded-xl border grid grid-cols-1 sm:grid-cols-3 gap-2"><input name="v_bananso" placeholder="Bản án số" class="px-2 py-1.5 border rounded text-sm"><input name="v_ngaykyba" placeholder="Ngày ký BA" class="px-2 py-1.5 border rounded text-sm"><input name="v_qdthaso" placeholder="Số QĐ THA" class="px-2 py-1.5 border rounded text-sm"><input name="v_ngaykyqd" placeholder="Ngày ký QĐ THA" class="px-2 py-1.5 border rounded text-sm"><input name="v_toidanh" placeholder="Tội danh" class="px-2 py-1.5 border rounded text-sm"><input name="v_hinhphatchinh" placeholder="Hình phạt chính" class="px-2 py-1.5 border rounded text-sm"></div>`);
+        }
+        function saveObjectForm(e) {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            const obj = {};
+            columnsSchema.forEach(c => obj[c] = fd.get(c) || '');
+            obj.violations = Array.from(document.querySelectorAll('.violation-row')).map(r => ({
+                'Bản án số': r.querySelector('[name="v_bananso"]').value,
+                'Ngày ký bản án': formatDateString(r.querySelector('[name="v_ngaykyba"]').value),
+                'Quyết định thi hành án số': r.querySelector('[name="v_qdthaso"]').value,
+                'Ngày ký Quyết định THA': formatDateString(r.querySelector('[name="v_ngaykyqd"]').value),
+                'Tội danh': r.querySelector('[name="v_toidanh"]').value,
+                'Hình phạt chính': r.querySelector('[name="v_hinhphatchinh"]').value
+            }));
+            obj['Tiền án'] = calculateTienAn(obj);
+            const res = deduplicateObjectsList([...objectsData, obj]);
+            objectsData = res.items;
+            saveDataToStorage(); updateStatistics(); applyFilters(); closeFormModal(); showToast('Đã lưu và đồng bộ hồ sơ!');
+        }
+        function exportExcel() {
+            const ws = XLSX.utils.json_to_sheet(objectsData);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'DanhSach');
+            XLSX.writeFile(wb, 'Quan_ly_doi_tuong_cap_nhat.xlsx');
+        }
+        function backupJSON() {
+            const a = document.createElement('a');
+            a.href = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(objectsData));
+            a.download = 'backup_quan_ly_doi_tuong.json';
+            a.click();
+        }
+        function triggerRestoreJSON() { toggleMenu(); document.getElementById('json-file-input').click(); }
+        function handleJSONRestore(e) {
+            const f = e.target.files[0]; if (!f) return;
+            const r = new FileReader();
+            r.onload = evt => { objectsData = deduplicateObjectsList(JSON.parse(evt.target.result)).items; saveDataToStorage(); updateStatistics(); applyFilters(); showToast('Khôi phục thành công!'); };
+            r.readAsText(f);
+        }
+        function openChangePasswordModal() { toggleMenu(); document.getElementById('change-password-modal').classList.remove('hidden'); }
+        function closeChangePasswordModal() { document.getElementById('change-password-modal').classList.add('hidden'); }
+        function submitChangePassword(e) { e.preventDefault(); localStorage.setItem('system_password', document.getElementById('new-password').value); closeChangePasswordModal(); showToast('Đã đổi mật khẩu!'); }
+        function confirmClearAll() { toggleMenu(); document.getElementById('clear-all-modal').classList.remove('hidden'); }
+        function closeClearAllModal() { document.getElementById('clear-all-modal').classList.add('hidden'); }
+        function proceedClearAll() { objectsData = []; saveDataToStorage(); updateStatistics(); applyFilters(); closeClearAllModal(); showToast('Đã xóa toàn bộ!'); }
+        function openQRScanModal() { document.getElementById('qr-modal').classList.remove('hidden'); }
+        function closeQRScanModal() { document.getElementById('qr-modal').classList.add('hidden'); }
+        function openCameraModal() { document.getElementById('camera-modal').classList.remove('hidden'); }
+        function closeCameraModal() { document.getElementById('camera-modal').classList.add('hidden'); }
+        function editCurrentDetail() { closeDetailModal(); openAddModal(); }
+        function copyCurrentDetailText() { navigator.clipboard.writeText(JSON.stringify(objectsData[currentDetailIndex], null, 2)); showToast('Đã sao chép!'); }
+        function setCategoryFilter(v) { currentCategoryFilter = v; applyFilters(); }
+        function toggleConHanQuanLy() { filterConHanQuanLy = !filterConHanQuanLy; applyFilters(); }
+        function resetAllFilters() { currentCategoryFilter = 'all'; currentCrimeFilter = ''; filterConHanQuanLy = false; document.getElementById('search-input').value = ''; applyFilters(); }
+        function clearCrimeFilter() { currentCrimeFilter = ''; applyFilters(); }
+        function clearSearch() { document.getElementById('search-input').value = ''; applyFilters(); }
+    </script>
+</body>
+</html>
